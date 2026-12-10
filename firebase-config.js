@@ -4,5 +4,5 @@ export const firebaseConfig = {
   projectId: "nexora-connect-a2eea",
   storageBucket: "nexora-connect-a2eea.firebasestorage.app",
   messagingSenderId: "864921386272",
-  appId: "1:864921386272:web:296b301dc393e76539eb45"
+  appId: "1:864921386272:web:a78a98a09563272039eb45"
 };

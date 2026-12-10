@@ -1,5 +1,5 @@
-export const firebaseConfig = {
-  apiKey: "AIzaSyBG51fzYz0x1D-_AMQ06tJyz4VzC6o0pDA",
+const firebaseConfig = {
+  apiKey: "AIzaSyBG51fzYzOx1D-_AMQO6tJyz4VzC6o0pDA",
   authDomain: "nexora-connect-a2eea.firebaseapp.com",
   projectId: "nexora-connect-a2eea",
   storageBucket: "nexora-connect-a2eea.firebasestorage.app",

@@ -3,121 +3,167 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Nexora — Connexion & Inscription</title>
+  <title>Nexora — Accueil</title>
+
+  <!-- 1. LA PEINTURE (CSS) : Pour rendre la page jolie -->
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
     body {
-      background: #f0f2f5;
+      font-family: Arial, sans-serif;
+      background-color: #f0f2f5;
       display: flex;
       justify-content: center;
       align-items: center;
-      min-height: 100vh;
-      padding: 1rem;
+      height: 100vh;
+      margin: 0;
     }
-    .card {
-      background: #fff;
-      width: 100%;
-      max-width: 400px;
-      padding: 2rem;
-      border-radius: 12px;
-      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+    .boite {
+      background: white;
+      padding: 25px;
+      border-radius: 10px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+      width: 340px;
     }
-    .brand { text-align: center; margin-bottom: 1.5rem; }
-    .brand h1 { color: #1877f2; font-size: 2rem; letter-spacing: -0.5px; }
-    .brand p { color: #65676b; font-size: 0.9rem; margin-top: 0.25rem; }
-    .tabs { display: flex; border-bottom: 1px solid #ddd; margin-bottom: 1.5rem; }
-    .tab {
-      flex: 1;
+    h1 {
+      color: #1877f2;
       text-align: center;
-      padding: 0.75rem;
-      cursor: pointer;
-      font-weight: 600;
-      color: #65676b;
-      border-bottom: 2px solid transparent;
+      margin-bottom: 5px;
     }
-    .tab.active { color: #1877f2; border-bottom-color: #1877f2; }
-    .form-group { margin-bottom: 1rem; }
-    label { display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 0.35rem; color: #333; }
+    p.sous-titre {
+      text-align: center;
+      color: #666;
+      font-size: 14px;
+      margin-bottom: 20px;
+    }
     input {
       width: 100%;
-      padding: 0.75rem;
-      border: 1px solid #ccd0d5;
-      border-radius: 8px;
-      font-size: 0.95rem;
+      padding: 10px;
+      margin-bottom: 12px;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      box-sizing: border-box;
     }
-    input:focus { outline: none; border-color: #1877f2; }
     button {
       width: 100%;
-      padding: 0.8rem;
-      background: #1877f2;
-      color: #fff;
+      padding: 10px;
+      background-color: #1877f2;
+      color: white;
       border: none;
-      border-radius: 8px;
-      font-size: 1rem;
-      font-weight: 600;
+      border-radius: 6px;
+      font-size: 16px;
       cursor: pointer;
-      margin-top: 0.5rem;
+      margin-bottom: 10px;
     }
-    button:hover { background: #166fe5; }
-    button:disabled { background: #9cb4d8; cursor: not-allowed; }
-    .message {
-      margin-top: 1rem;
-      padding: 0.75rem;
-      border-radius: 8px;
-      font-size: 0.85rem;
-      display: none;
+    button.secondaire {
+      background-color: #42b72a;
     }
-    .message.error { background: #ffebe8; color: #c00; border: 1px solid #dd3c10; display: block; }
-    .message.success { background: #e7f3ff; color: #1877f2; border: 1px solid #1877f2; display: block; }
-    .hidden { display: none; }
+    #message {
+      margin-top: 10px;
+      text-align: center;
+      font-size: 14px;
+      font-weight: bold;
+    }
   </style>
 </head>
 <body>
-  <div class="card">
-    <div class="brand">
-      <h1>Nexora</h1>
-      <p>Connectez-vous et partagez vos idées</p>
-    </div>
 
-    <div class="tabs">
-      <div class="tab active" id="tab-login">Connexion</div>
-      <div class="tab" id="tab-register">Inscription</div>
-    </div>
+  <!-- 2. LE MUR (HTML) : Ce que le visiteur voit -->
+  <div class="boite">
+    <h1>Nexora</h1>
+    <p class="sous-titre">Bienvenue sur ton réseau social</p>
 
-    <!-- Formulaire de Connexion -->
-    <form id="login-form">
-      <div class="form-group">
-        <label for="login-email">Adresse e-mail</label>
-        <input type="email" id="login-email" placeholder="exemple@email.com" required />
-      </div>
-      <div class="form-group">
-        <label for="login-password">Mot de passe</label>
-        <input type="password" id="login-password" placeholder="••••••••" required />
-      </div>
-      <button type="submit" id="btn-login">Se connecter</button>
-    </form>
+    <!-- Les cases à remplir -->
+    <input type="text" id="pseudo" placeholder="Ton pseudo (ex: Olame)" />
+    <input type="email" id="email" placeholder="Ton adresse e-mail" />
+    <input type="password" id="motdepasse" placeholder="Ton mot de passe (6 lettres min.)" />
 
-    <!-- Formulaire d'Inscription -->
-    <form id="register-form" class="hidden">
-      <div class="form-group">
-        <label for="reg-pseudo">Nom d'utilisateur (Pseudo)</label>
-        <input type="text" id="reg-pseudo" placeholder="Ex: Olame_Dev" required minlength="3" />
-      </div>
-      <div class="form-group">
-        <label for="reg-email">Adresse e-mail</label>
-        <input type="email" id="reg-email" placeholder="exemple@email.com" required />
-      </div>
-      <div class="form-group">
-        <label for="reg-password">Mot de passe (6 caractères min.)</label>
-        <input type="password" id="reg-password" placeholder="••••••••" required minlength="6" />
-      </div>
-      <button type="submit" id="btn-register">Créer mon compte</button>
-    </form>
+    <!-- Les deux boutons -->
+    <button id="btn-connexion">Se connecter</button>
+    <button id="btn-inscription" class="secondaire">Créer un nouveau compte</button>
 
-    <div id="feedback-msg" class="message"></div>
+    <!-- L'endroit où s'affichent les erreurs ou succès -->
+    <div id="message"></div>
   </div>
 
-  <!-- Chargement du script d'authentification en module ES -->
-  <script type="module" src="./js/auth.js"></script>
+  <!-- 3. LE CERVEAU (JavaScript + Firebase) -->
+  <script type="module">
+    // On appelle les outils de Firebase depuis Internet
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
+    import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
+    import { getFirestore, doc, setDoc } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+
+    // ⚠️ REMPLACE ICI PAR LES CLÉS DE TON PROJET FIREBASE
+    const firebaseConfig = {
+      apiKey: "TA_CLE_API_ICI",
+      authDomain: "TON_PROJET.firebaseapp.com",
+      projectId: "TON_PROJET_ID",
+      storageBucket: "TON_PROJET.firebasestorage.app",
+      messagingSenderId: "TON_SENDER_ID",
+      appId: "TON_APP_ID"
+    };
+
+    // On démarre Firebase
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    // On repère nos éléments sur la page
+    const zoneMessage = document.getElementById("message");
+    const btnInscription = document.getElementById("btn-inscription");
+    const btnConnexion = document.getElementById("btn-connexion");
+
+    // QUAND ON CLIQUE SUR "CRÉER UN NOUVEAU COMPTE"
+    btnInscription.addEventListener("click", async () => {
+      const pseudo = document.getElementById("pseudo").value;
+      const email = document.getElementById("email").value;
+      const mdp = document.getElementById("motdepasse").value;
+
+      if (!pseudo || !email || !mdp) {
+        zoneMessage.style.color = "red";
+        zoneMessage.textContent = "Remplis toutes les cases !";
+        return;
+      }
+
+      try {
+        zoneMessage.style.color = "blue";
+        zoneMessage.textContent = "Création du compte...";
+
+        // 1. On crée le compte dans Firebase Auth
+        const resultat = await createUserWithEmailAndPassword(auth, email, mdp);
+        const utilisateur = resultat.user;
+
+        // 2. On enregistre son pseudo dans la base de données Firestore
+        await setDoc(doc(db, "users", utilisateur.uid), {
+          pseudo: pseudo,
+          email: email
+        });
+
+        zoneMessage.style.color = "green";
+        zoneMessage.textContent = "Bravo " + pseudo + " ! Ton compte est créé.";
+      } catch (erreur) {
+        zoneMessage.style.color = "red";
+        zoneMessage.textContent = "Erreur : " + erreur.message;
+      }
+    });
+
+    // QUAND ON CLIQUE SUR "SE CONNECTER"
+    btnConnexion.addEventListener("click", async () => {
+      const email = document.getElementById("email").value;
+      const mdp = document.getElementById("motdepasse").value;
+
+      try {
+        zoneMessage.style.color = "blue";
+        zoneMessage.textContent = "Connexion en cours...";
+
+        await signInWithEmailAndPassword(auth, email, mdp);
+
+        zoneMessage.style.color = "green";
+        zoneMessage.textContent = "Connexion réussie ! Bienvenue sur Nexora.";
+      } catch (erreur) {
+        zoneMessage.style.color = "red";
+        zoneMessage.textContent = "Erreur : Email ou mot de passe incorrect.";
+      }
+    });
+  </script>
+
 </body>
 </html>

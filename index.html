@@ -32,8 +32,7 @@
       margin: 0;
       padding: 20px 14px;
     }
-
-    .boite {
+        .boite {
       background: var(--surface);
       padding: 26px 22px;
       border-radius: 14px;
@@ -188,7 +187,8 @@
     button.btn-suivi:hover {
       background-color: #D6EBFA;
     }
-        button.deconnexion {
+
+    button.deconnexion {
       background-color: #EAF3FC;
       color: var(--bleu-fonce);
       border: 1px solid rgba(56, 189, 248, 0.5);
@@ -215,7 +215,28 @@
       background-color: rgba(56, 189, 248, 0.08);
     }
 
-    .espace-membre {
+    a.bouton-redmas {
+      display: block;
+      width: 100%;
+      text-align: center;
+      text-decoration: none;
+      padding: 11px 14px;
+      background-color: var(--bleu-fonce);
+      color: #FFFFFF;
+      border-radius: 8px;
+      border-left: 4px solid var(--orange-vif);
+      font-size: 14px;
+      font-weight: 600;
+      margin-top: 10px;
+      margin-bottom: 10px;
+      transition: background-color 0.2s, border-color 0.2s;
+    }
+
+    a.bouton-redmas:hover {
+      background-color: #173E6E;
+      border-color: var(--bleu-ciel);
+    }
+        .espace-membre {
       display: none;
       text-align: center;
     }
@@ -569,8 +590,7 @@
         <input type="text" id="nouveau-pseudo" placeholder="Nouveau pseudo" />
         <button id="btn-sauver-pseudo" class="secondaire">Enregistrer mon pseudo</button>
       </div>
-
-      <!-- Recherche d'utilisateurs et abonnements -->
+            <!-- Recherche d'utilisateurs et abonnements -->
       <h2 class="titre-section">
         <span>Rechercher des membres</span>
         <span id="badge-membres" class="compteur-badge neutre">0</span>
@@ -643,8 +663,7 @@
           <div class="mur-vide">Aucune notification pour le moment.</div>
         </div>
       </div>
-
-      <!-- Mur de publications & vidéos -->
+            <!-- Mur de publications & vidéos -->
       <div class="bloc-carte">
         <label for="texte-post">Publier sur Nexora</label>
         <textarea id="texte-post" maxlength="500" placeholder="Partage une nouvelle, une idée ou un message avec la communauté..."></textarea>
@@ -672,6 +691,10 @@
       <div id="liste-posts">
         <div class="mur-vide">Chargement des publications...</div>
       </div>
+
+      <a href="https://redmas.sharker.com" target="_blank" rel="noopener noreferrer" class="bouton-redmas">
+        Plateforme REDMAS
+      </a>
 
       <button id="btn-deconnexion" class="deconnexion">Se déconnecter</button>
     </div>
@@ -1143,8 +1166,7 @@
         conteneurConvs.innerHTML = '<div class="mur-vide">Impossible de charger les conversations.</div>';
       }
     }
-
-    async function rechercherMembres(uidCourant) {
+          async function rechercherMembres(uidCourant) {
       const filtre = champRecherche.value.trim().toLowerCase();
       conteneurRecherche.innerHTML = '<div class="mur-vide">Recherche en cours...</div>';
 
@@ -1220,7 +1242,7 @@
       }
     }
 
-        function mettreAJourSelecteursGroupes(groupes, uidCourant) {
+    function mettreAJourSelecteursGroupes(groupes, uidCourant) {
       const ciblePrecedente = selectCiblePost.value;
       const filtrePrecedent = selectFiltreFil.value;
 
@@ -1708,7 +1730,7 @@
         champVideoMsgPrive.value = "";
         afficherMessage("Message privé envoyé !", "#1B7A3E");
         await chargerMessagesConversation(conversationActive.convId);
-        await chargerConversations(utilisateur.uid);
+                await chargerConversations(utilisateur.uid);
       } catch (erreur) {
         afficherMessage("Erreur lors de l'envoi du message.", "#C62828");
       }
@@ -1794,6 +1816,7 @@
 
       const nomAuteur = pseudoActuel || utilisateur.email || "Membre Nexora";
       const groupeObj = groupesCaches.find((g) => g.id === groupeSelectionneId);
+
       try {
         afficherMessage("Publication en cours...", "#0F294A");
 
@@ -1828,5 +1851,3 @@
 
 </body>
 </html>
-
-  

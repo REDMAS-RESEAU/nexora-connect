@@ -5,12 +5,12 @@ import { getFirestore } from "https://www.gstatic.com/firebasejs/11.0.2/firebase
 
 // Configuration de ton projet Firebase Nexora
 const firebaseConfig = {
-  apiKey: "TA_CLE_API_ICI",
-  authDomain: "TON_PROJET.firebaseapp.com",
-  projectId: "TON_PROJET_ID",
-  storageBucket: "TON_PROJET.firebasestorage.app",
-  messagingSenderId: "TON_SENDER_ID",
-  appId: "TON_APP_ID"
+  apiKey: "AIzaSyDmJleorSivcuOryatei2RBsZvxqVsUIJg",
+  authDomain: "nexora-connect-de40b.firebaseapp.com",
+  projectId: "nexora-connect-de40b",
+  storageBucket: "nexora-connect-de40b.firebasestorage.app",
+  messagingSenderId: "822486951602",
+  appId: "1:822486951602:web:6cc3af42fd0961423fcbab"
 };
 
 // Initialisation de Firebase et exportation des services

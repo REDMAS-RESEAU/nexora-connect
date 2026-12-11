@@ -137,6 +137,11 @@
       background-color: var(--surface);
     }
 
+    input[type="checkbox"] {
+      width: auto;
+      margin: 0;
+    }
+
     textarea {
       min-height: 68px;
       resize: vertical;
@@ -280,7 +285,22 @@
       margin-top: 5px;
       font-weight: 700;
       color: var(--bleu-fonce);
-      }
+    }
+
+    .option-admin-ligne {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background-color: var(--fige-fond);
+      border: 1px solid var(--fige-bordure);
+      border-radius: 8px;
+      padding: 8px 10px;
+      margin-bottom: 10px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--bleu-fonce);
+      cursor: pointer;
+    }
         .espace-membre {
       display: none;
       text-align: center;
@@ -415,6 +435,18 @@
       vertical-align: middle;
     }
 
+    .badge-officiel {
+      display: inline-block;
+      background-color: var(--bleu-fonce);
+      color: #FFFFFF;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      margin-left: 6px;
+      vertical-align: middle;
+    }
+
     .nom-membre {
       font-weight: 700;
       font-size: 13.5px;
@@ -484,13 +516,27 @@
       overflow: hidden;
       border: 1px solid var(--bordure);
       background-color: #FAFBFD;
+      cursor: zoom-in;
+      position: relative;
     }
 
     .cadre-photo img {
       display: block;
       width: 100%;
-      max-height: 200px;
+      max-height: 210px;
       object-fit: cover;
+    }
+
+    .indice-zoom {
+      position: absolute;
+      right: 6px;
+      bottom: 6px;
+      background: rgba(15, 41, 74, 0.78);
+      color: #FFFFFF;
+      font-size: 10px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      pointer-events: none;
     }
 
     .cadre-video {
@@ -537,6 +583,26 @@
 
     .carte-post {
       border-left: 3px solid var(--bleu-ciel);
+    }
+
+    .carte-post.officiel {
+      border-left: 4px solid var(--orange-vif);
+      background-color: #FFFDFB;
+    }
+
+    .zone-cliquable-post {
+      cursor: pointer;
+    }
+
+    .mention-repost {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--texte-secondaire);
+      background-color: var(--fond-page);
+      padding: 3px 8px;
+      border-radius: 6px;
+      margin-bottom: 6px;
+      display: inline-block;
     }
 
     .entete-post {
@@ -645,6 +711,49 @@
       min-height: 18px;
     }
 
+    /* Visionneuse photo plein écran */
+    .visionneuse-image {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(10, 22, 40, 0.95);
+      z-index: 9999;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 16px;
+    }
+
+    .visionneuse-image img {
+      max-width: 100%;
+      max-height: 82vh;
+      border-radius: 8px;
+      object-fit: contain;
+    }
+
+    /* Modale détail d'un post cliqué */
+    .modale-post {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 41, 74, 0.82);
+      z-index: 9990;
+      justify-content: center;
+      align-items: flex-start;
+      overflow-y: auto;
+      padding: 16px 10px;
+    }
+
+    .modale-post-contenu {
+      background: var(--surface);
+      width: 100%;
+      max-width: 480px;
+      border-radius: 14px;
+      padding: 14px;
+      border-top: 4px solid var(--orange-vif);
+      text-align: left;
+    }
+
     .panneau-regles {
       display: none;
       margin-top: 12px;
@@ -674,7 +783,7 @@
     }
   </style>
 </head>
-  <body>
+<body>
 
   <div class="boite">
     <div class="marque">
@@ -844,11 +953,16 @@
         <div id="liste-notifs">
           <div class="mur-vide">Aucune notification pour le moment.</div>
         </div>
-          </div>
-        <!-- Mur de publications, photos & vidéos -->
+      </div>
+            <!-- Mur de publications, photos & vidéos -->
       <div class="bloc-carte">
         <label for="texte-post">Publier sur Nexora</label>
-        <textarea id="texte-post" maxlength="500" placeholder="Partage une nouvelle, une idée ou un message avec la communauté..."></textarea>
+        <textarea id="texte-post" maxlength="500" placeholder="Partage une nouvelle, une idée ou un programme..."></textarea>
+
+        <label class="option-admin-ligne" for="case-post-officiel">
+          <input type="checkbox" id="case-post-officiel" />
+          <span>Publication officielle / Administration (+2 crédits pour ceux qui repostent)</span>
+        </label>
 
         <label for="photo-galerie-post">Choisir une photo de la galerie (optionnel)</label>
         <input type="file" id="photo-galerie-post" accept="image/*" />
@@ -877,6 +991,7 @@
         <label for="filtre-fil">Filtrer le fil</label>
         <select id="filtre-fil" style="margin-bottom: 0;">
           <option value="TOUS">Toutes les publications</option>
+          <option value="OFFICIELS">Annonces officielles (+ crédits)</option>
           <option value="GENERAL">Mur général uniquement</option>
           <option value="PHOTOS">Publications avec photo</option>
           <option value="VIDEOS">Publications avec vidéo</option>
@@ -906,6 +1021,23 @@
         <li><strong>Sécurité du compte :</strong> protégez votre mot de passe et signalez tout abus ou comportement suspect.</li>
         <li><strong>Modération :</strong> tout contenu ou compte ne respectant pas ces règles pourra être masqué, suspendu ou supprimé.</li>
       </ul>
+    </div>
+  </div>
+
+  <!-- Visionneuse image plein écran -->
+  <div id="visionneuse-image" class="visionneuse-image">
+    <img id="img-plein-ecran" src="" alt="Agrandissement photo" />
+    <button type="button" id="btn-fermer-image" class="btn-petit" style="margin-top: 12px;">Fermer l'image</button>
+  </div>
+
+  <!-- Fenêtre détail d'un post cliqué -->
+  <div id="modale-post" class="modale-post">
+    <div class="modale-post-contenu">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <strong style="font-size:14px;">Détail de la publication</strong>
+        <button type="button" id="btn-fermer-modale-post" class="btn-petit btn-suivi">Fermer</button>
+      </div>
+      <div id="contenu-modale-post"></div>
     </div>
   </div>
     <script type="module">
@@ -953,6 +1085,7 @@
 
     const CREDITS_DEPART = 10;
     const BONUS_PARRAIN = 5;
+    const BONUS_REPOST_OFFICIEL = 2;
     const MAX_VIDEO_GALERIE_OCTETS = 650000;
     const EMOJIS_RAPIDES = ["👍", "❤️", "🔥", "👏", "😂", "🙏", "💡", "🚀"];
 
@@ -1001,6 +1134,7 @@
     const badgeNotifs = document.getElementById("badge-notifs");
     const conteneurNotifs = document.getElementById("liste-notifs");
     const champTextePost = document.getElementById("texte-post");
+    const casePostOfficiel = document.getElementById("case-post-officiel");
     const champPhotoGaleriePost = document.getElementById("photo-galerie-post");
     const champPhotoPost = document.getElementById("photo-post");
     const champVideoGaleriePost = document.getElementById("video-galerie-post");
@@ -1011,7 +1145,13 @@
     const conteneurPosts = document.getElementById("liste-posts");
     const zoneMessage = document.getElementById("message");
 
-    const btnInscription = null;
+    const visionneuseImage = document.getElementById("visionneuse-image");
+    const imgPleinEcran = document.getElementById("img-plein-ecran");
+    const btnFermerImage = document.getElementById("btn-fermer-image");
+    const modalePost = document.getElementById("modale-post");
+    const contenuModalePost = document.getElementById("contenu-modale-post");
+    const btnFermerModalePost = document.getElementById("btn-fermer-modale-post");
+
     const btnConnexion = document.getElementById("btn-connexion");
     const btnSauverPseudo = document.getElementById("btn-sauver-pseudo");
     const btnRechercher = document.getElementById("btn-rechercher");
@@ -1027,6 +1167,7 @@
     let pseudoActuel = "";
     let codeParrainActuel = "";
     let creditsActuels = 0;
+    let repostsRecompensesIds = new Set();
     let abonnementsIds = new Set();
     let membresFigesIds = new Set();
     let listeSuivisCache = [];
@@ -1048,6 +1189,36 @@
     if (refParam && champCodeParrainSaisi) {
       champCodeParrainSaisi.value = refParam;
     }
+
+    function ouvrirImagePleinEcran(src) {
+      if (!src) return;
+      imgPleinEcran.src = src;
+      visionneuseImage.style.display = "flex";
+    }
+
+    btnFermerImage.addEventListener("click", () => {
+      visionneuseImage.style.display = "none";
+      imgPleinEcran.src = "";
+    });
+
+    visionneuseImage.addEventListener("click", (e) => {
+      if (e.target === visionneuseImage || e.target === imgPleinEcran) {
+        visionneuseImage.style.display = "none";
+        imgPleinEcran.src = "";
+      }
+    });
+
+    btnFermerModalePost.addEventListener("click", () => {
+      modalePost.style.display = "none";
+      contenuModalePost.innerHTML = "";
+    });
+
+    modalePost.addEventListener("click", (e) => {
+      if (e.target === modalePost) {
+        modalePost.style.display = "none";
+        contenuModalePost.innerHTML = "";
+      }
+    });
 
     function genererCodeParrain(pseudo, uid) {
       const base = (pseudo || uid || "NEXORA")
@@ -1104,7 +1275,7 @@
         reader.onload = () => {
           const img = new Image();
           img.onload = () => {
-            const maxDim = 760;
+            const maxDim = 820;
             let largeur = img.width;
             let hauteur = img.height;
 
@@ -1122,7 +1293,7 @@
             const ctx = canvas.getContext("2d");
             ctx.drawImage(img, 0, 0, largeur, hauteur);
 
-            let qualite = 0.68;
+            let qualite = 0.7;
             let dataUrl = canvas.toDataURL("image/jpeg", qualite);
             while (dataUrl.length > 480000 && qualite > 0.35) {
               qualite -= 0.1;
@@ -1203,7 +1374,18 @@
       img.src = propre;
       img.alt = "Photo partagée sur Nexora";
       img.loading = "lazy";
+
+      const badgeZoom = document.createElement("span");
+      badgeZoom.className = "indice-zoom";
+      badgeZoom.textContent = "Agrandir";
+
+      cadre.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        ouvrirImagePleinEcran(propre);
+      });
+
       cadre.appendChild(img);
+      cadre.appendChild(badgeZoom);
       return cadre;
     }
 
@@ -1232,6 +1414,7 @@
 
       const cadre = document.createElement("div");
       cadre.className = "cadre-video";
+      cadre.addEventListener("click", (ev) => ev.stopPropagation());
 
       if (estDataVideo) {
         const video = document.createElement("video");
@@ -1282,6 +1465,7 @@
       codeParrainActuel = "";
       creditsActuels = 0;
       membresFigesIds = new Set();
+      repostsRecompensesIds = new Set();
 
       try {
         const refDoc = doc(db, "users", utilisateur.uid);
@@ -1293,9 +1477,8 @@
           creditsActuels = typeof data.credits === "number" ? data.credits : CREDITS_DEPART;
           const filleulsCount = typeof data.filleulsCount === "number" ? data.filleulsCount : 0;
           codeParrainActuel = data.codeParrainage || genererCodeParrain(pseudoActuel, utilisateur.uid);
-          if (Array.isArray(data.membresFiges)) {
-            membresFigesIds = new Set(data.membresFiges);
-          }
+          if (Array.isArray(data.membresFiges)) membresFigesIds = new Set(data.membresFiges);
+          if (Array.isArray(data.repostsRecompenses)) repostsRecompensesIds = new Set(data.repostsRecompenses);
 
           if (pseudoActuel) {
             affichagePseudo.textContent = "Bonjour, " + pseudoActuel + " !";
@@ -1310,7 +1493,7 @@
           affichageCodeParrain.textContent = codeParrainActuel;
           infosParrain.textContent = data.parrainPseudo
             ? "Parrainé par : " + data.parrainPseudo
-            : "Partage ton code pour inviter des membres et gagner +" + BONUS_PARRAIN + " crédits.";
+            : "Partage ton code ou reposte les annonces officielles pour gagner des crédits.";
 
           const misesAJour = {};
           if (pseudoActuel && !data.pseudoLower) misesAJour.pseudoLower = pseudoActuel.toLowerCase();
@@ -1776,6 +1959,7 @@
       selectCiblePost.innerHTML = '<option value="">Mur général de Nexora</option>';
       selectFiltreFil.innerHTML =
         '<option value="TOUS">Toutes les publications</option>' +
+        '<option value="OFFICIELS">Annonces officielles (+ crédits)</option>' +
         '<option value="GENERAL">Mur général uniquement</option>' +
         '<option value="PHOTOS">Publications avec photo</option>' +
         '<option value="VIDEOS">Publications avec vidéo</option>';
@@ -1919,6 +2103,80 @@
       }
     }
 
+    async function reposterPublication(donnees) {
+      const utilisateur = auth.currentUser;
+      if (!utilisateur) return;
+
+      const nomReposter = pseudoActuel || utilisateur.email || "Membre Nexora";
+      const sourceId = donnees.repostOrigineId || donnees.id;
+      const estOfficiel = Boolean(donnees.estOfficiel);
+
+      try {
+        afficherMessage("Repost en cours...", "#0F294A");
+
+        await addDoc(collection(db, "posts"), {
+          contenu: donnees.contenu || "",
+          photoUrl: donnees.photoUrl || "",
+          videoUrl: donnees.videoUrl || "",
+          pseudo: nomReposter,
+          auteurId: utilisateur.uid,
+          groupeId: "",
+          groupeNom: "",
+          estOfficiel: false,
+          repostDePseudo: donnees.pseudo || "Membre Nexora",
+          repostOrigineId: sourceId,
+          likes: [],
+          likesCount: 0,
+          creeLe: serverTimestamp()
+        });
+
+        let messageSucces = "Publication repostée sur votre mur !";
+
+        if (estOfficiel && !repostsRecompensesIds.has(sourceId)) {
+          await updateDoc(doc(db, "users", utilisateur.uid), {
+            credits: increment(BONUS_REPOST_OFFICIEL),
+            repostsRecompenses: arrayUnion(sourceId)
+          });
+          repostsRecompensesIds.add(sourceId);
+          creditsActuels += BONUS_REPOST_OFFICIEL;
+          statCredits.textContent = "Crédits : " + creditsActuels;
+          messageSucces =
+            "Annonce officielle repostée ! Vous avez gagné +" + BONUS_REPOST_OFFICIEL + " crédits.";
+        }
+
+        afficherMessage(messageSucces, "#1B7A3E");
+        await chargerPublications();
+      } catch (e) {
+        afficherMessage("Erreur lors du repost de la publication.", "#C62828");
+      }
+    }
+
+    async function partagerPublication(donnees) {
+      const textePartage =
+        (donnees.pseudo || "Nexora") +
+        " : " +
+        (donnees.contenu || "Découvre cette publication sur Nexora") +
+        " — " +
+        window.location.href;
+
+      try {
+        if (navigator.share) {
+          await navigator.share({
+            title: "Nexora",
+            text: textePartage,
+            url: window.location.href
+          });
+        } else if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(textePartage);
+          afficherMessage("Lien de la publication copié pour le partage !", "#1B7A3E");
+        } else {
+          afficherMessage("Copiez ce lien pour partager : " + window.location.href, "#0F294A");
+        }
+      } catch (e) {
+        // Partage annulé par l'utilisateur
+      }
+    }
+
     async function basculerLikePost(postId, likesActuels) {
       const utilisateur = auth.currentUser;
       if (!utilisateur) return;
@@ -1983,7 +2241,10 @@
           btnVoirTout.className = "btn-petit btn-suivi";
           btnVoirTout.style.marginBottom = "6px";
           btnVoirTout.textContent = "Voir les " + comms.length + " commentaires";
-          btnVoirTout.addEventListener("click", () => chargerCommentairesPost(postId, conteneurComms, true));
+          btnVoirTout.addEventListener("click", (ev) => {
+            ev.stopPropagation();
+            chargerCommentairesPost(postId, conteneurComms, true);
+          });
           conteneurComms.appendChild(btnVoirTout);
         }
 
@@ -2009,9 +2270,10 @@
           btnFigerCom.type = "button";
           btnFigerCom.className = c.fige ? "btn-petit btn-fige-actif" : "btn-petit btn-suivi";
           btnFigerCom.textContent = c.fige ? "Défiger" : "Figer";
-          btnFigerCom.addEventListener("click", () =>
-            basculerFigerCommentaire(postId, c.id, Boolean(c.fige))
-          );
+          btnFigerCom.addEventListener("click", (ev) => {
+            ev.stopPropagation();
+            basculerFigerCommentaire(postId, c.id, Boolean(c.fige));
+          });
 
           entete.appendChild(auteur);
           entete.appendChild(btnFigerCom);
@@ -2101,8 +2363,176 @@
       }
     }
 
-    async function chargerPublications() {
+    async function construireCartePost(donnees, estDansModale = false) {
       const utilisateur = auth.currentUser;
+      const carte = document.createElement("div");
+      carte.className = donnees.estOfficiel ? "carte-post officiel" : "carte-post";
+
+      const zoneCliquable = document.createElement("div");
+      if (!estDansModale) {
+        zoneCliquable.className = "zone-cliquable-post";
+        zoneCliquable.title = "Cliquer pour ouvrir la publication";
+        zoneCliquable.addEventListener("click", async () => {
+          contenuModalePost.innerHTML = "";
+          const carteDetail = await construireCartePost(donnees, true);
+          contenuModalePost.appendChild(carteDetail);
+          modalePost.style.display = "flex";
+        });
+      }
+
+      if (donnees.repostDePseudo) {
+        const mention = document.createElement("div");
+        mention.className = "mention-repost";
+        mention.textContent = "Reposté depuis " + donnees.repostDePseudo;
+        zoneCliquable.appendChild(mention);
+      }
+
+      const entete = document.createElement("div");
+      entete.className = "entete-post";
+
+      const auteur = document.createElement("span");
+      auteur.className = "auteur-post";
+      auteur.textContent = donnees.pseudo || "Membre Nexora";
+
+      if (donnees.estOfficiel) {
+        const badgeOff = document.createElement("span");
+        badgeOff.className = "badge-officiel";
+        badgeOff.textContent = "Officiel +" + BONUS_REPOST_OFFICIEL + " crédits";
+        auteur.appendChild(badgeOff);
+      }
+
+      const dateSpan = document.createElement("span");
+      dateSpan.className = "date-post";
+      dateSpan.textContent = formaterDate(donnees.creeLe);
+
+      entete.appendChild(auteur);
+      entete.appendChild(dateSpan);
+      zoneCliquable.appendChild(entete);
+
+      if (donnees.groupeNom) {
+        const tag = document.createElement("span");
+        tag.className = "tag-groupe";
+        tag.textContent = "Groupe : " + donnees.groupeNom;
+        zoneCliquable.appendChild(tag);
+      }
+
+      if (donnees.contenu) {
+        const texte = document.createElement("p");
+        texte.className = "texte-post";
+        texte.textContent = donnees.contenu;
+        zoneCliquable.appendChild(texte);
+      }
+
+      const lecteurPhoto = creerLecteurPhoto(donnees.photoUrl);
+      if (lecteurPhoto) zoneCliquable.appendChild(lecteurPhoto);
+
+      const lecteurVideo = creerLecteurVideo(donnees.videoUrl);
+      if (lecteurVideo) zoneCliquable.appendChild(lecteurVideo);
+
+      carte.appendChild(zoneCliquable);
+
+      const likesArr = Array.isArray(donnees.likes) ? donnees.likes : [];
+      const dejaAime = utilisateur ? likesArr.includes(utilisateur.uid) : false;
+      const nbLikes = typeof donnees.likesCount === "number" ? donnees.likesCount : likesArr.length;
+
+      const barreAct = document.createElement("div");
+      barreAct.className = "barre-interactions";
+
+      const btnLike = document.createElement("button");
+      btnLike.type = "button";
+      btnLike.className = dejaAime ? "btn-petit btn-aime" : "btn-petit btn-suivi";
+      btnLike.textContent = (dejaAime ? "Aimé" : "J'aime") + " (" + nbLikes + ")";
+      btnLike.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        basculerLikePost(donnees.id, likesArr);
+      });
+
+      const btnRepost = document.createElement("button");
+      btnRepost.type = "button";
+      btnRepost.className = donnees.estOfficiel ? "btn-petit" : "btn-petit btn-suivi";
+      btnRepost.textContent = donnees.estOfficiel
+        ? "Reposter (+" + BONUS_REPOST_OFFICIEL + " crédits)"
+        : "Reposter";
+      btnRepost.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        reposterPublication(donnees);
+      });
+
+      const btnPartager = document.createElement("button");
+      btnPartager.type = "button";
+      btnPartager.className = "btn-petit btn-suivi";
+      btnPartager.textContent = "Partager";
+      btnPartager.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        partagerPublication(donnees);
+      });
+
+      barreAct.appendChild(btnLike);
+      barreAct.appendChild(btnRepost);
+      barreAct.appendChild(btnPartager);
+      carte.appendChild(barreAct);
+
+      const zoneCom = document.createElement("div");
+      zoneCom.className = "zone-commentaires";
+      zoneCom.addEventListener("click", (ev) => ev.stopPropagation());
+
+      const listeCom = document.createElement("div");
+      zoneCom.appendChild(listeCom);
+
+      const barreEmojis = document.createElement("div");
+      barreEmojis.className = "barre-emojis";
+
+      const inputCom = document.createElement("input");
+      inputCom.type = "text";
+      inputCom.maxLength = 300;
+      inputCom.placeholder = "Écris un commentaire (émojis autorisés)...";
+      inputCom.style.marginBottom = "6px";
+
+      EMOJIS_RAPIDES.forEach((em) => {
+        const bEm = document.createElement("button");
+        bEm.type = "button";
+        bEm.className = "btn-emoji";
+        bEm.textContent = em;
+        bEm.addEventListener("click", () => {
+          inputCom.value = (inputCom.value + " " + em).trim();
+          inputCom.focus();
+        });
+        barreEmojis.appendChild(bEm);
+      });
+
+      const btnEnvoyerCom = document.createElement("button");
+      btnEnvoyerCom.type = "button";
+      btnEnvoyerCom.className = "btn-petit secondaire";
+      btnEnvoyerCom.textContent = "Commenter";
+      btnEnvoyerCom.addEventListener("click", async () => {
+        const u = auth.currentUser;
+        const txt = inputCom.value.trim();
+        if (!u || !txt) return;
+        try {
+          await addDoc(collection(db, "posts", donnees.id, "comments"), {
+            auteurId: u.uid,
+            pseudo: pseudoActuel || u.email || "Membre Nexora",
+            texte: txt,
+            fige: false,
+            creeLe: serverTimestamp()
+          });
+          inputCom.value = "";
+          await chargerCommentairesPost(donnees.id, listeCom, estDansModale);
+        } catch (e) {
+          afficherMessage("Erreur lors de l'envoi du commentaire.", "#C62828");
+        }
+      });
+
+      zoneCom.appendChild(barreEmojis);
+      zoneCom.appendChild(inputCom);
+      zoneCom.appendChild(btnEnvoyerCom);
+      carte.appendChild(zoneCom);
+
+      await chargerCommentairesPost(donnees.id, listeCom, estDansModale);
+      return carte;
+    }
+
+    async function chargerPublications() {
       conteneurPosts.innerHTML = '<div class="mur-vide">Chargement des publications...</div>';
       const filtreChoisi = selectFiltreFil.value;
 
@@ -2120,12 +2550,15 @@
           const groupeIdPost = donnees.groupeId || "";
           const aPhoto = Boolean(donnees.photoUrl && String(donnees.photoUrl).trim());
           const aVideo = Boolean(donnees.videoUrl && String(donnees.videoUrl).trim());
+          const estOff = Boolean(donnees.estOfficiel);
 
+          if (filtreChoisi === "OFFICIELS" && !estOff) return;
           if (filtreChoisi === "GENERAL" && groupeIdPost) return;
           if (filtreChoisi === "PHOTOS" && !aPhoto) return;
           if (filtreChoisi === "VIDEOS" && !aVideo) return;
           if (
             filtreChoisi !== "TOUS" &&
+            filtreChoisi !== "OFFICIELS" &&
             filtreChoisi !== "GENERAL" &&
             filtreChoisi !== "PHOTOS" &&
             filtreChoisi !== "VIDEOS" &&
@@ -2142,119 +2575,9 @@
         }
 
         conteneurPosts.innerHTML = "";
-
         for (const donnees of postsFiltres) {
-          const carte = document.createElement("div");
-          carte.className = "carte-post";
-
-          const entete = document.createElement("div");
-          entete.className = "entete-post";
-
-          const auteur = document.createElement("span");
-          auteur.className = "auteur-post";
-          auteur.textContent = donnees.pseudo || "Membre Nexora";
-
-          const dateSpan = document.createElement("span");
-          dateSpan.className = "date-post";
-          dateSpan.textContent = formaterDate(donnees.creeLe);
-
-          entete.appendChild(auteur);
-          entete.appendChild(dateSpan);
-          carte.appendChild(entete);
-
-          if (donnees.groupeNom) {
-            const tag = document.createElement("span");
-            tag.className = "tag-groupe";
-            tag.textContent = "Groupe : " + donnees.groupeNom;
-            carte.appendChild(tag);
-          }
-
-          if (donnees.contenu) {
-            const texte = document.createElement("p");
-            texte.className = "texte-post";
-            texte.textContent = donnees.contenu;
-            carte.appendChild(texte);
-          }
-
-          const lecteurPhoto = creerLecteurPhoto(donnees.photoUrl);
-          if (lecteurPhoto) carte.appendChild(lecteurPhoto);
-
-          const lecteurVideo = creerLecteurVideo(donnees.videoUrl);
-          if (lecteurVideo) carte.appendChild(lecteurVideo);
-
-          const likesArr = Array.isArray(donnees.likes) ? donnees.likes : [];
-          const dejaAime = utilisateur ? likesArr.includes(utilisateur.uid) : false;
-          const nbLikes = typeof donnees.likesCount === "number" ? donnees.likesCount : likesArr.length;
-
-          const barreAct = document.createElement("div");
-          barreAct.className = "barre-interactions";
-
-          const btnLike = document.createElement("button");
-          btnLike.type = "button";
-          btnLike.className = dejaAime ? "btn-petit btn-aime" : "btn-petit btn-suivi";
-          btnLike.textContent = (dejaAime ? "Aimé" : "J'aime") + " (" + nbLikes + ")";
-          btnLike.addEventListener("click", () => basculerLikePost(donnees.id, likesArr));
-
-          barreAct.appendChild(btnLike);
-          carte.appendChild(barreAct);
-
-          const zoneCom = document.createElement("div");
-          zoneCom.className = "zone-commentaires";
-
-          const listeCom = document.createElement("div");
-          zoneCom.appendChild(listeCom);
-
-          const barreEmojis = document.createElement("div");
-          barreEmojis.className = "barre-emojis";
-
-          const inputCom = document.createElement("input");
-          inputCom.type = "text";
-          inputCom.maxLength = 300;
-          inputCom.placeholder = "Écris un commentaire (émojis autorisés)...";
-          inputCom.style.marginBottom = "6px";
-
-          EMOJIS_RAPIDES.forEach((em) => {
-            const bEm = document.createElement("button");
-            bEm.type = "button";
-            bEm.className = "btn-emoji";
-            bEm.textContent = em;
-            bEm.addEventListener("click", () => {
-              inputCom.value = (inputCom.value + " " + em).trim();
-              inputCom.focus();
-            });
-            barreEmojis.appendChild(bEm);
-          });
-
-          const btnEnvoyerCom = document.createElement("button");
-          btnEnvoyerCom.type = "button";
-          btnEnvoyerCom.className = "btn-petit secondaire";
-          btnEnvoyerCom.textContent = "Commenter";
-          btnEnvoyerCom.addEventListener("click", async () => {
-            const u = auth.currentUser;
-            const txt = inputCom.value.trim();
-            if (!u || !txt) return;
-            try {
-              await addDoc(collection(db, "posts", donnees.id, "comments"), {
-                auteurId: u.uid,
-                pseudo: pseudoActuel || u.email || "Membre Nexora",
-                texte: txt,
-                fige: false,
-                creeLe: serverTimestamp()
-              });
-              inputCom.value = "";
-              await chargerCommentairesPost(donnees.id, listeCom, false);
-            } catch (e) {
-              afficherMessage("Erreur lors de l'envoi du commentaire.", "#C62828");
-            }
-          });
-
-          zoneCom.appendChild(barreEmojis);
-          zoneCom.appendChild(inputCom);
-          zoneCom.appendChild(btnEnvoyerCom);
-          carte.appendChild(zoneCom);
-
+          const carte = await construireCartePost(donnees, false);
           conteneurPosts.appendChild(carte);
-          await chargerCommentairesPost(donnees.id, listeCom, false);
         }
       } catch (erreur) {
         conteneurPosts.innerHTML = '<div class="mur-vide">Impossible de charger les publications pour le moment.</div>';
@@ -2476,6 +2799,7 @@
           parrainId: parrainData ? parrainData.id : "",
           parrainPseudo: parrainData ? parrainData.pseudo : "",
           membresFiges: [],
+          repostsRecompenses: [],
           otpVerifie: true
         });
 
@@ -2722,6 +3046,7 @@
       const photoFinale = photoGaleriePostData || champPhotoPost.value.trim();
       const videoFinale = videoGaleriePostData || champVideoPost.value.trim();
       const groupeSelectionneId = selectCiblePost.value;
+      const estOfficiel = Boolean(casePostOfficiel.checked);
       if (!utilisateur) return;
 
       if (!contenu && !photoFinale && !videoFinale) {
@@ -2743,12 +3068,14 @@
           auteurId: utilisateur.uid,
           groupeId: groupeObj ? groupeObj.id : "",
           groupeNom: groupeObj ? groupeObj.nom : "",
+          estOfficiel: estOfficiel,
           likes: [],
           likesCount: 0,
           creeLe: serverTimestamp()
         });
 
         champTextePost.value = "";
+        casePostOfficiel.checked = false;
         champPhotoGaleriePost.value = "";
         champPhotoPost.value = "";
         champVideoGaleriePost.value = "";

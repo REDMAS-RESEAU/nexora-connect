@@ -236,7 +236,27 @@
       background-color: #173E6E;
       border-color: var(--bleu-ciel);
     }
-        .espace-membre {
+
+    .boite-parrainage {
+      background-color: #F0F9FF;
+      border: 1px solid #BAE6FD;
+      border-left: 4px solid var(--bleu-ciel);
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-top: 8px;
+      font-size: 13px;
+    }
+
+    .code-parrain-ligne {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 6px;
+      font-weight: 700;
+      color: var(--bleu-fonce);
+    }
+    .espace-membre {
       display: none;
       text-align: center;
     }
@@ -569,6 +589,9 @@
       <label for="motdepasse">Mot de passe</label>
       <input type="password" id="motdepasse" placeholder="6 caractères minimum" />
 
+      <label for="code-parrain-saisi">Code de parrainage (optionnel)</label>
+      <input type="text" id="code-parrain-saisi" placeholder="Ex : OLAMIDE19" />
+
       <button id="btn-connexion">Se connecter</button>
       <button id="btn-inscription" class="secondaire">Créer un nouveau compte</button>
     </div>
@@ -580,6 +603,8 @@
       <div id="affichage-email" class="infos-compte"></div>
 
       <div class="stats-ligne">
+        <span id="stat-credits" class="pilule-stat">Crédits : 0</span>
+        <span id="stat-filleuls" class="pilule-stat">Filleuls : 0</span>
         <span id="stat-abonnements" class="pilule-stat">Abonnements : 0</span>
         <span id="stat-abonnes" class="pilule-stat">Abonnés : 0</span>
         <span id="stat-groupes" class="pilule-stat">Groupes : 0</span>
@@ -589,6 +614,15 @@
         <label for="nouveau-pseudo">Définir ou modifier mon pseudo</label>
         <input type="text" id="nouveau-pseudo" placeholder="Nouveau pseudo" />
         <button id="btn-sauver-pseudo" class="secondaire">Enregistrer mon pseudo</button>
+
+        <div class="boite-parrainage">
+          <div>Mon code de parrainage</div>
+          <div class="code-parrain-ligne">
+            <span id="affichage-code-parrain">—</span>
+            <button type="button" id="btn-copier-parrain" class="btn-petit btn-suivi">Copier</button>
+          </div>
+          <div id="infos-parrain" class="sous-membre"></div>
+        </div>
       </div>
             <!-- Recherche d'utilisateurs et abonnements -->
       <h2 class="titre-section">
@@ -739,6 +773,7 @@
       limit,
       arrayUnion,
       arrayRemove,
+      increment,
       serverTimestamp
     } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
 
@@ -755,14 +790,23 @@
     const auth = getAuth(app);
     const db = getFirestore(app);
 
+    const CREDITS_DEPART = 10;
+    const BONUS_PARRAIN = 5;
+
     const zoneInvite = document.getElementById("zone-invite");
     const zoneMembre = document.getElementById("zone-membre");
     const affichagePseudo = document.getElementById("affichage-pseudo");
     const affichageEmail = document.getElementById("affichage-email");
+    const statCredits = document.getElementById("stat-credits");
+    const statFilleuls = document.getElementById("stat-filleuls");
     const statAbonnements = document.getElementById("stat-abonnements");
     const statAbonnes = document.getElementById("stat-abonnes");
     const statGroupes = document.getElementById("stat-groupes");
     const champNouveauPseudo = document.getElementById("nouveau-pseudo");
+    const champCodeParrainSaisi = document.getElementById("code-parrain-saisi");
+    const affichageCodeParrain = document.getElementById("affichage-code-parrain");
+    const infosParrain = document.getElementById("infos-parrain");
+    const btnCopierParrain = document.getElementById("btn-copier-parrain");
     const champRecherche = document.getElementById("champ-recherche");
     const conteneurRecherche = document.getElementById("resultats-recherche");
     const badgeMembres = document.getElementById("badge-membres");
@@ -800,9 +844,25 @@
     const panneauRegles = document.getElementById("panneau-regles");
 
     let pseudoActuel = "";
+    let codeParrainActuel = "";
+    let creditsActuels = 0;
     let abonnementsIds = new Set();
     let groupesCaches = [];
     let conversationActive = null;
+
+    const paramsUrl = new URLSearchParams(window.location.search);
+    const refParam = (paramsUrl.get("ref") || "").trim().toUpperCase();
+    if (refParam && champCodeParrainSaisi) {
+      champCodeParrainSaisi.value = refParam;
+    }
+
+    function genererCodeParrain(pseudo, uid) {
+      const base = (pseudo || uid || "NEXORA")
+        .toUpperCase()
+        .replace(/[^A-Z0-9]/g, "")
+        .slice(0, 12);
+      return base || "NEXORA";
+    }
 
     btnToggleRegles.addEventListener("click", () => {
       const estVisible = panneauRegles.style.display === "block";
@@ -907,25 +967,52 @@
       affichagePseudo.textContent = "Chargement du profil...";
       affichageEmail.textContent = utilisateur.email || "";
       pseudoActuel = "";
+      codeParrainActuel = "";
+      creditsActuels = 0;
 
       try {
         const refDoc = doc(db, "users", utilisateur.uid);
         const snap = await getDoc(refDoc);
 
-        if (snap.exists() && snap.data().pseudo) {
-          pseudoActuel = snap.data().pseudo;
-          affichagePseudo.textContent = "Bonjour, " + pseudoActuel + " !";
-          champNouveauPseudo.value = pseudoActuel;
-          if (!snap.data().pseudoLower) {
-            await setDoc(
-              refDoc,
-              { pseudoLower: pseudoActuel.toLowerCase() },
-              { merge: true }
-            );
+        if (snap.exists()) {
+          const data = snap.data();
+          pseudoActuel = data.pseudo || "";
+          creditsActuels = typeof data.credits === "number" ? data.credits : CREDITS_DEPART;
+          const filleulsCount = typeof data.filleulsCount === "number" ? data.filleulsCount : 0;
+          codeParrainActuel = data.codeParrainage || genererCodeParrain(pseudoActuel, utilisateur.uid);
+
+          if (pseudoActuel) {
+            affichagePseudo.textContent = "Bonjour, " + pseudoActuel + " !";
+            champNouveauPseudo.value = pseudoActuel;
+          } else {
+            affichagePseudo.textContent = "Bienvenue sur Nexora !";
+            champNouveauPseudo.value = "";
+          }
+
+          statCredits.textContent = "Crédits : " + creditsActuels;
+          statFilleuls.textContent = "Filleuls : " + filleulsCount;
+          affichageCodeParrain.textContent = codeParrainActuel;
+          infosParrain.textContent = data.parrainPseudo
+            ? "Parrainé par : " + data.parrainPseudo
+            : "Partage ton code pour inviter des membres et gagner +" + BONUS_PARRAIN + " crédits.";
+
+          const misesAJour = {};
+          if (pseudoActuel && !data.pseudoLower) misesAJour.pseudoLower = pseudoActuel.toLowerCase();
+          if (!data.codeParrainage) misesAJour.codeParrainage = codeParrainActuel;
+          if (typeof data.credits !== "number") misesAJour.credits = creditsActuels;
+          if (typeof data.filleulsCount !== "number") misesAJour.filleulsCount = filleulsCount;
+
+          if (Object.keys(misesAJour).length > 0) {
+            await setDoc(refDoc, misesAJour, { merge: true });
           }
         } else {
+          creditsActuels = CREDITS_DEPART;
+          codeParrainActuel = genererCodeParrain("", utilisateur.uid);
           affichagePseudo.textContent = "Bienvenue sur Nexora !";
-          champNouveauPseudo.value = "";
+          statCredits.textContent = "Crédits : " + creditsActuels;
+          statFilleuls.textContent = "Filleuls : 0";
+          affichageCodeParrain.textContent = codeParrainActuel;
+          infosParrain.textContent = "Partage ton code pour inviter des membres.";
         }
       } catch (erreur) {
         affichagePseudo.textContent = "Bienvenue sur Nexora !";
@@ -1400,9 +1487,8 @@
       } catch (erreur) {
         conteneurGroupes.innerHTML = '<div class="mur-vide">Impossible de charger les groupes.</div>';
       }
-    }
-
-    async function chargerNotifications(uid) {
+      }
+          async function chargerNotifications(uid) {
       conteneurNotifs.innerHTML = '<div class="mur-vide">Chargement des notifications...</div>';
 
       try {
@@ -1580,11 +1666,11 @@
         conteneurNotifs.innerHTML = "";
       }
     });
-
     btnInscription.addEventListener("click", async () => {
       const pseudo = document.getElementById("pseudo").value.trim();
       const email = document.getElementById("email").value.trim();
       const mdp = document.getElementById("motdepasse").value;
+      const codeParrainSaisi = (champCodeParrainSaisi.value || "").trim().toUpperCase();
 
       if (!pseudo || !email || !mdp) {
         afficherMessage("Remplis toutes les cases !", "#C62828");
@@ -1596,16 +1682,67 @@
 
         const resultat = await createUserWithEmailAndPassword(auth, email, mdp);
         const utilisateur = resultat.user;
+        const monCodeParrain = genererCodeParrain(pseudo, utilisateur.uid);
+
+        let parrainData = null;
+        if (codeParrainSaisi) {
+          const snapParrain = await getDocs(
+            query(collection(db, "users"), where("codeParrainage", "==", codeParrainSaisi), limit(1))
+          );
+          if (!snapParrain.empty) {
+            const docP = snapParrain.docs[0];
+            if (docP.id !== utilisateur.uid) {
+              parrainData = {
+                id: docP.id,
+                pseudo: docP.data().pseudo || "Membre Nexora"
+              };
+            }
+          }
+        }
 
         await setDoc(doc(db, "users", utilisateur.uid), {
           pseudo: pseudo,
           pseudoLower: pseudo.toLowerCase(),
-          email: email
+          email: email,
+          codeParrainage: monCodeParrain,
+          credits: CREDITS_DEPART,
+          filleulsCount: 0,
+          parrainId: parrainData ? parrainData.id : "",
+          parrainPseudo: parrainData ? parrainData.pseudo : ""
         });
+
+        if (parrainData) {
+          await updateDoc(doc(db, "users", parrainData.id), {
+            filleulsCount: increment(1),
+            credits: increment(BONUS_PARRAIN)
+          });
+
+          await addDoc(collection(db, "notifications"), {
+            destinataireId: parrainData.id,
+            emetteurId: utilisateur.uid,
+            emetteurPseudo: pseudo,
+            type: "referral",
+            message: pseudo + " s'est inscrit avec votre code de parrainage (+" + BONUS_PARRAIN + " crédits).",
+            lu: false,
+            creeLe: serverTimestamp()
+          });
+        }
 
         afficherMessage("Compte créé avec succès !", "#1B7A3E");
       } catch (erreur) {
         afficherMessage("Erreur : " + traduireErreur(erreur.code), "#C62828");
+      }
+    });
+
+    btnCopierParrain.addEventListener("click", async () => {
+      if (!codeParrainActuel) return;
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(codeParrainActuel);
+        }
+        afficherMessage("Code de parrainage copié : " + codeParrainActuel, "#1B7A3E");
+      } catch (e) {
+        afficherMessage("Votre code : " + codeParrainActuel, "#0F294A");
       }
     });
 
@@ -1640,19 +1777,23 @@
 
       try {
         afficherMessage("Enregistrement du pseudo...", "#0F294A");
+        const nouveauCode = genererCodeParrain(pseudoCorrige, utilisateur.uid);
 
         await setDoc(
           doc(db, "users", utilisateur.uid),
           {
             pseudo: pseudoCorrige,
             pseudoLower: pseudoCorrige.toLowerCase(),
+            codeParrainage: nouveauCode,
             email: utilisateur.email
           },
           { merge: true }
         );
 
         pseudoActuel = pseudoCorrige;
+        codeParrainActuel = nouveauCode;
         affichagePseudo.textContent = "Bonjour, " + pseudoActuel + " !";
+        affichageCodeParrain.textContent = codeParrainActuel;
         afficherMessage("Pseudo mis à jour !", "#1B7A3E");
         await rechercherMembres(utilisateur.uid);
       } catch (erreur) {
@@ -1730,7 +1871,7 @@
         champVideoMsgPrive.value = "";
         afficherMessage("Message privé envoyé !", "#1B7A3E");
         await chargerMessagesConversation(conversationActive.convId);
-                await chargerConversations(utilisateur.uid);
+        await chargerConversations(utilisateur.uid);
       } catch (erreur) {
         afficherMessage("Erreur lors de l'envoi du message.", "#C62828");
       }

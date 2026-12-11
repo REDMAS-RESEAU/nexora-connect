@@ -128,6 +128,12 @@
       transition: border-color 0.2s, box-shadow 0.2s;
     }
 
+    input[type="file"] {
+      padding: 8px 10px;
+      font-size: 13px;
+      background-color: var(--surface);
+    }
+
     textarea {
       min-height: 78px;
       resize: vertical;
@@ -404,7 +410,7 @@
     }
 
     .fil-messages {
-      max-height: 210px;
+      max-height: 220px;
       overflow-y: auto;
       display: flex;
       flex-direction: column;
@@ -433,6 +439,21 @@
       font-weight: 600;
     }
 
+    .cadre-photo {
+      margin-top: 8px;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1px solid var(--bordure);
+      background-color: #FAFBFD;
+    }
+
+    .cadre-photo img {
+      display: block;
+      width: 100%;
+      max-height: 280px;
+      object-fit: cover;
+    }
+
     .cadre-video {
       margin-top: 8px;
       border-radius: 8px;
@@ -447,6 +468,17 @@
       width: 100%;
       max-height: 240px;
       border: 0;
+    }
+
+    .apercu-media {
+      margin-top: 4px;
+      margin-bottom: 10px;
+      padding: 8px;
+      border-radius: 8px;
+      background-color: var(--surface);
+      border: 1px dashed var(--bordure);
+      font-size: 12px;
+      color: var(--texte-secondaire);
     }
 
     .carte-notif {
@@ -624,7 +656,7 @@
           <div id="infos-parrain" class="sous-membre"></div>
         </div>
       </div>
-            <!-- Recherche d'utilisateurs et abonnements -->
+      <!-- Recherche d'utilisateurs et abonnements -->
       <h2 class="titre-section">
         <span>Rechercher des membres</span>
         <span id="badge-membres" class="compteur-badge neutre">0</span>
@@ -657,10 +689,23 @@
             <button type="button" id="btn-fermer-chat" class="btn-petit btn-suivi">Fermer</button>
           </div>
           <div id="fil-messages" class="fil-messages"></div>
+
           <label for="texte-msg-prive">Nouveau message privé</label>
           <input type="text" id="texte-msg-prive" maxlength="500" placeholder="Écris ton message privé..." />
-          <label for="video-msg-prive">Lien vidéo optionnel (YouTube ou .mp4)</label>
+
+          <label for="photo-galerie-msg">Photo de la galerie (optionnel)</label>
+          <input type="file" id="photo-galerie-msg" accept="image/*" />
+
+          <label for="photo-msg-prive">Ou lien photo (optionnel)</label>
+          <input type="url" id="photo-msg-prive" placeholder="https://.../photo.jpg" />
+
+          <label for="video-galerie-msg">Vidéo de la galerie (optionnel)</label>
+          <input type="file" id="video-galerie-msg" accept="video/*" />
+
+          <label for="video-msg-prive">Ou lien vidéo (YouTube ou .mp4)</label>
           <input type="url" id="video-msg-prive" placeholder="https://..." />
+
+          <div id="apercu-media-msg" class="apercu-media" style="display: none;"></div>
           <button type="button" id="btn-envoyer-msg">Envoyer le message</button>
         </div>
       </div>
@@ -697,13 +742,24 @@
           <div class="mur-vide">Aucune notification pour le moment.</div>
         </div>
       </div>
-            <!-- Mur de publications & vidéos -->
+            <!-- Mur de publications, photos & vidéos -->
       <div class="bloc-carte">
         <label for="texte-post">Publier sur Nexora</label>
         <textarea id="texte-post" maxlength="500" placeholder="Partage une nouvelle, une idée ou un message avec la communauté..."></textarea>
 
-        <label for="video-post">Lien vidéo optionnel (YouTube ou fichier .mp4 / .webm)</label>
+        <label for="photo-galerie-post">Choisir une photo de la galerie (optionnel)</label>
+        <input type="file" id="photo-galerie-post" accept="image/*" />
+
+        <label for="photo-post">Ou lien photo (optionnel)</label>
+        <input type="url" id="photo-post" placeholder="https://.../photo.jpg" />
+
+        <label for="video-galerie-post">Choisir une vidéo de la galerie (optionnel)</label>
+        <input type="file" id="video-galerie-post" accept="video/*" />
+
+        <label for="video-post">Ou lien vidéo (YouTube ou .mp4 / .webm)</label>
         <input type="url" id="video-post" placeholder="https://youtu.be/... ou https://.../video.mp4" />
+
+        <div id="apercu-media-post" class="apercu-media" style="display: none;"></div>
 
         <label for="cible-post">Destination de la publication</label>
         <select id="cible-post">
@@ -719,6 +775,7 @@
         <select id="filtre-fil" style="margin-bottom: 0;">
           <option value="TOUS">Toutes les publications</option>
           <option value="GENERAL">Mur général uniquement</option>
+          <option value="PHOTOS">Publications avec photo</option>
           <option value="VIDEOS">Publications avec vidéo</option>
         </select>
       </div>
@@ -741,14 +798,14 @@
       <h2>Règles de la communauté Nexora</h2>
       <ul>
         <li><strong>Respect et bienveillance :</strong> échangez avec courtoisie. Harcèlement, insultes, menaces et discriminations sont interdits.</li>
-        <li><strong>Contenus sains :</strong> partagez des publications et vidéos adaptées. Sont interdits les contenus violents, sexuellement explicites, haineux, illégaux ou le spam.</li>
+        <li><strong>Contenus sains :</strong> partagez des publications, photos et vidéos adaptées. Sont interdits les contenus violents, sexuellement explicites, haineux, illégaux ou le spam.</li>
         <li><strong>Authenticité et vie privée :</strong> n'usurpez pas l'identité d'autrui et ne publiez pas d'informations personnelles sensibles sans accord.</li>
         <li><strong>Sécurité du compte :</strong> protégez votre mot de passe et signalez tout abus ou comportement suspect.</li>
         <li><strong>Modération :</strong> tout contenu ou compte ne respectant pas ces règles pourra être masqué, suspendu ou supprimé.</li>
       </ul>
     </div>
   </div>
-    <script type="module">
+  <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
     import {
       getAuth,
@@ -792,6 +849,7 @@
 
     const CREDITS_DEPART = 10;
     const BONUS_PARRAIN = 5;
+    const MAX_VIDEO_GALERIE_OCTETS = 650000;
 
     const zoneInvite = document.getElementById("zone-invite");
     const zoneMembre = document.getElementById("zone-membre");
@@ -816,7 +874,11 @@
     const titreChat = document.getElementById("titre-chat");
     const filMessages = document.getElementById("fil-messages");
     const champMsgPrive = document.getElementById("texte-msg-prive");
+    const champPhotoGalerieMsg = document.getElementById("photo-galerie-msg");
+    const champPhotoMsgPrive = document.getElementById("photo-msg-prive");
+    const champVideoGalerieMsg = document.getElementById("video-galerie-msg");
     const champVideoMsgPrive = document.getElementById("video-msg-prive");
+    const apercuMediaMsg = document.getElementById("apercu-media-msg");
     const champNomGroupe = document.getElementById("nom-groupe");
     const champDescGroupe = document.getElementById("desc-groupe");
     const conteneurGroupes = document.getElementById("liste-groupes");
@@ -824,7 +886,11 @@
     const badgeNotifs = document.getElementById("badge-notifs");
     const conteneurNotifs = document.getElementById("liste-notifs");
     const champTextePost = document.getElementById("texte-post");
+    const champPhotoGaleriePost = document.getElementById("photo-galerie-post");
+    const champPhotoPost = document.getElementById("photo-post");
+    const champVideoGaleriePost = document.getElementById("video-galerie-post");
     const champVideoPost = document.getElementById("video-post");
+    const apercuMediaPost = document.getElementById("apercu-media-post");
     const selectCiblePost = document.getElementById("cible-post");
     const selectFiltreFil = document.getElementById("filtre-fil");
     const conteneurPosts = document.getElementById("liste-posts");
@@ -849,6 +915,11 @@
     let abonnementsIds = new Set();
     let groupesCaches = [];
     let conversationActive = null;
+
+    let photoGaleriePostData = "";
+    let videoGaleriePostData = "";
+    let photoGalerieMsgData = "";
+    let videoGalerieMsgData = "";
 
     const paramsUrl = new URLSearchParams(window.location.search);
     const refParam = (paramsUrl.get("ref") || "").trim().toUpperCase();
@@ -905,6 +976,118 @@
       });
     }
 
+    function compresserPhotoFichier(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            const maxDim = 800;
+            let largeur = img.width;
+            let hauteur = img.height;
+
+            if (largeur > hauteur && largeur > maxDim) {
+              hauteur = Math.round((hauteur * maxDim) / largeur);
+              largeur = maxDim;
+            } else if (hauteur > maxDim) {
+              largeur = Math.round((largeur * maxDim) / hauteur);
+              hauteur = maxDim;
+            }
+
+            const canvas = document.createElement("canvas");
+            canvas.width = largeur;
+            canvas.height = hauteur;
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, largeur, hauteur);
+
+            let qualite = 0.72;
+            let dataUrl = canvas.toDataURL("image/jpeg", qualite);
+            while (dataUrl.length > 520000 && qualite > 0.35) {
+              qualite -= 0.1;
+              dataUrl = canvas.toDataURL("image/jpeg", qualite);
+            }
+
+            if (dataUrl.length > 680000) {
+              reject(new Error("Photo trop volumineuse après compression. Choisissez une image plus légère."));
+              return;
+            }
+
+            resolve(dataUrl);
+          };
+          img.onerror = () => reject(new Error("Impossible de lire cette photo."));
+          img.src = reader.result;
+        };
+        reader.onerror = () => reject(new Error("Erreur lors de l'ouverture de la photo."));
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function lireVideoGalerieFichier(file) {
+      return new Promise((resolve, reject) => {
+        if (file.size > MAX_VIDEO_GALERIE_OCTETS) {
+          reject(
+            new Error(
+              "Vidéo de galerie trop lourde (" +
+                Math.round(file.size / 1024) +
+                " Ko). Utilisez un lien YouTube/.mp4 ou une vidéo courte ≤ 600 Ko."
+            )
+          );
+          return;
+        }
+
+        const reader = new FileReader();
+        reader.onload = () => {
+          const res = String(reader.result || "");
+          if (res.length > 900000) {
+            reject(
+              new Error("Vidéo trop volumineuse pour la base. Utilisez plutôt un lien YouTube ou .mp4.")
+            );
+            return;
+          }
+          resolve(res);
+        };
+        reader.onerror = () => reject(new Error("Impossible de lire la vidéo sélectionnée."));
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function mettreAJourApercu(zoneApercu, photoData, photoUrl, videoData, videoUrl) {
+      const aPhoto = Boolean((photoData && photoData.trim()) || (photoUrl && photoUrl.trim()));
+      const aVideo = Boolean((videoData && videoData.trim()) || (videoUrl && videoUrl.trim()));
+
+      if (!aPhoto && !aVideo) {
+        zoneApercu.style.display = "none";
+        zoneApercu.textContent = "";
+        return;
+      }
+
+      const elements = [];
+      if (aPhoto) elements.push(photoData ? "Photo de la galerie prête" : "Lien photo ajouté");
+      if (aVideo) elements.push(videoData ? "Vidéo de la galerie prête" : "Lien vidéo ajouté");
+
+      zoneApercu.style.display = "block";
+      zoneApercu.textContent = "Média joint : " + elements.join(" + ");
+    }
+
+    function creerLecteurPhoto(photoStr) {
+      if (!photoStr) return null;
+      const propre = photoStr.trim();
+      const estDataImage = /^data:image\/(jpeg|jpg|png|webp|gif);base64,/i.test(propre);
+      const estUrlHttp = /^https?:\/\//i.test(propre);
+
+      if (!estDataImage && !estUrlHttp) return null;
+
+      const cadre = document.createElement("div");
+      cadre.className = "cadre-photo";
+
+      const img = document.createElement("img");
+      img.src = propre;
+      img.alt = "Photo partagée sur Nexora";
+      img.loading = "lazy";
+      cadre.appendChild(img);
+      return cadre;
+    }
+
     function extraireYoutubeId(urlStr) {
       try {
         const u = new URL(urlStr);
@@ -925,10 +1108,22 @@
     function creerLecteurVideo(urlStr) {
       if (!urlStr) return null;
       const propre = urlStr.trim();
-      if (!/^https?:\/\//i.test(propre)) return null;
+      const estDataVideo = /^data:video\/[a-z0-9.+-]+;base64,/i.test(propre);
+      const estUrlHttp = /^https?:\/\//i.test(propre);
+
+      if (!estDataVideo && !estUrlHttp) return null;
 
       const cadre = document.createElement("div");
       cadre.className = "cadre-video";
+
+      if (estDataVideo) {
+        const video = document.createElement("video");
+        video.src = propre;
+        video.controls = true;
+        video.preload = "metadata";
+        cadre.appendChild(video);
+        return cadre;
+      }
 
       const ytId = extraireYoutubeId(propre);
       if (ytId) {
@@ -1162,8 +1357,11 @@
           bulle.appendChild(meta);
           bulle.appendChild(texte);
 
-          const lecteur = creerLecteurVideo(m.videoUrl);
-          if (lecteur) bulle.appendChild(lecteur);
+          const lecteurPhoto = creerLecteurPhoto(m.photoUrl);
+          if (lecteurPhoto) bulle.appendChild(lecteurPhoto);
+
+          const lecteurVideo = creerLecteurVideo(m.videoUrl);
+          if (lecteurVideo) bulle.appendChild(lecteurVideo);
 
           filMessages.appendChild(bulle);
         });
@@ -1253,7 +1451,7 @@
         conteneurConvs.innerHTML = '<div class="mur-vide">Impossible de charger les conversations.</div>';
       }
     }
-          async function rechercherMembres(uidCourant) {
+        async function rechercherMembres(uidCourant) {
       const filtre = champRecherche.value.trim().toLowerCase();
       conteneurRecherche.innerHTML = '<div class="mur-vide">Recherche en cours...</div>';
 
@@ -1337,6 +1535,7 @@
       selectFiltreFil.innerHTML =
         '<option value="TOUS">Toutes les publications</option>' +
         '<option value="GENERAL">Mur général uniquement</option>' +
+        '<option value="PHOTOS">Publications avec photo</option>' +
         '<option value="VIDEOS">Publications avec vidéo</option>';
 
       groupes.forEach((g) => {
@@ -1487,8 +1686,8 @@
       } catch (erreur) {
         conteneurGroupes.innerHTML = '<div class="mur-vide">Impossible de charger les groupes.</div>';
       }
-      }
-          async function chargerNotifications(uid) {
+    }
+        async function chargerNotifications(uid) {
       conteneurNotifs.innerHTML = '<div class="mur-vide">Chargement des notifications...</div>';
 
       try {
@@ -1577,13 +1776,16 @@
         instantane.forEach((docPost) => {
           const donnees = docPost.data();
           const groupeIdPost = donnees.groupeId || "";
-          const aVideo = Boolean(donnees.videoUrl && donnees.videoUrl.trim());
+          const aPhoto = Boolean(donnees.photoUrl && String(donnees.photoUrl).trim());
+          const aVideo = Boolean(donnees.videoUrl && String(donnees.videoUrl).trim());
 
           if (filtreChoisi === "GENERAL" && groupeIdPost) return;
+          if (filtreChoisi === "PHOTOS" && !aPhoto) return;
           if (filtreChoisi === "VIDEOS" && !aVideo) return;
           if (
             filtreChoisi !== "TOUS" &&
             filtreChoisi !== "GENERAL" &&
+            filtreChoisi !== "PHOTOS" &&
             filtreChoisi !== "VIDEOS" &&
             groupeIdPost !== filtreChoisi
           ) {
@@ -1625,14 +1827,18 @@
             carte.appendChild(tag);
           }
 
-          const texte = document.createElement("p");
-          texte.className = "texte-post";
-          texte.textContent = donnees.contenu || "";
+          if (donnees.contenu) {
+            const texte = document.createElement("p");
+            texte.className = "texte-post";
+            texte.textContent = donnees.contenu;
+            carte.appendChild(texte);
+          }
 
-          carte.appendChild(texte);
+          const lecteurPhoto = creerLecteurPhoto(donnees.photoUrl);
+          if (lecteurPhoto) carte.appendChild(lecteurPhoto);
 
-          const lecteur = creerLecteurVideo(donnees.videoUrl);
-          if (lecteur) carte.appendChild(lecteur);
+          const lecteurVideo = creerLecteurVideo(donnees.videoUrl);
+          if (lecteurVideo) carte.appendChild(lecteurVideo);
 
           conteneurPosts.appendChild(carte);
         });
@@ -1666,6 +1872,100 @@
         conteneurNotifs.innerHTML = "";
       }
     });
+        champPhotoGaleriePost.addEventListener("change", async () => {
+      const fichier = champPhotoGaleriePost.files && champPhotoGaleriePost.files[0];
+      if (!fichier) {
+        photoGaleriePostData = "";
+        mettreAJourApercu(apercuMediaPost, photoGaleriePostData, champPhotoPost.value, videoGaleriePostData, champVideoPost.value);
+        return;
+      }
+      try {
+        afficherMessage("Préparation de la photo de la galerie...", "#0F294A");
+        photoGaleriePostData = await compresserPhotoFichier(fichier);
+        mettreAJourApercu(apercuMediaPost, photoGaleriePostData, champPhotoPost.value, videoGaleriePostData, champVideoPost.value);
+        afficherMessage("Photo de la galerie prête pour la publication.", "#1B7A3E");
+      } catch (err) {
+        photoGaleriePostData = "";
+        champPhotoGaleriePost.value = "";
+        mettreAJourApercu(apercuMediaPost, photoGaleriePostData, champPhotoPost.value, videoGaleriePostData, champVideoPost.value);
+        afficherMessage(err.message || "Erreur avec la photo.", "#C62828");
+      }
+    });
+
+    champVideoGaleriePost.addEventListener("change", async () => {
+      const fichier = champVideoGaleriePost.files && champVideoGaleriePost.files[0];
+      if (!fichier) {
+        videoGaleriePostData = "";
+        mettreAJourApercu(apercuMediaPost, photoGaleriePostData, champPhotoPost.value, videoGaleriePostData, champVideoPost.value);
+        return;
+      }
+      try {
+        afficherMessage("Chargement de la vidéo de la galerie...", "#0F294A");
+        videoGaleriePostData = await lireVideoGalerieFichier(fichier);
+        mettreAJourApercu(apercuMediaPost, photoGaleriePostData, champPhotoPost.value, videoGaleriePostData, champVideoPost.value);
+        afficherMessage("Vidéo de la galerie prête pour la publication.", "#1B7A3E");
+      } catch (err) {
+        videoGaleriePostData = "";
+        champVideoGaleriePost.value = "";
+        mettreAJourApercu(apercuMediaPost, photoGaleriePostData, champPhotoPost.value, videoGaleriePostData, champVideoPost.value);
+        afficherMessage(err.message || "Erreur avec la vidéo.", "#C62828");
+      }
+    });
+
+    champPhotoPost.addEventListener("input", () => {
+      mettreAJourApercu(apercuMediaPost, photoGaleriePostData, champPhotoPost.value, videoGaleriePostData, champVideoPost.value);
+    });
+
+    champVideoPost.addEventListener("input", () => {
+      mettreAJourApercu(apercuMediaPost, photoGaleriePostData, champPhotoPost.value, videoGaleriePostData, champVideoPost.value);
+    });
+
+    champPhotoGalerieMsg.addEventListener("change", async () => {
+      const fichier = champPhotoGalerieMsg.files && champPhotoGalerieMsg.files[0];
+      if (!fichier) {
+        photoGalerieMsgData = "";
+        mettreAJourApercu(apercuMediaMsg, photoGalerieMsgData, champPhotoMsgPrive.value, videoGalerieMsgData, champVideoMsgPrive.value);
+        return;
+      }
+      try {
+        photoGalerieMsgData = await compresserPhotoFichier(fichier);
+        mettreAJourApercu(apercuMediaMsg, photoGalerieMsgData, champPhotoMsgPrive.value, videoGalerieMsgData, champVideoMsgPrive.value);
+        afficherMessage("Photo prête pour le message privé.", "#1B7A3E");
+      } catch (err) {
+        photoGalerieMsgData = "";
+        champPhotoGalerieMsg.value = "";
+        mettreAJourApercu(apercuMediaMsg, photoGalerieMsgData, champPhotoMsgPrive.value, videoGalerieMsgData, champVideoMsgPrive.value);
+        afficherMessage(err.message || "Erreur avec la photo.", "#C62828");
+      }
+    });
+
+    champVideoGalerieMsg.addEventListener("change", async () => {
+      const fichier = champVideoGalerieMsg.files && champVideoGalerieMsg.files[0];
+      if (!fichier) {
+        videoGalerieMsgData = "";
+        mettreAJourApercu(apercuMediaMsg, photoGalerieMsgData, champPhotoMsgPrive.value, videoGalerieMsgData, champVideoMsgPrive.value);
+        return;
+      }
+      try {
+        videoGalerieMsgData = await lireVideoGalerieFichier(fichier);
+        mettreAJourApercu(apercuMediaMsg, photoGalerieMsgData, champPhotoMsgPrive.value, videoGalerieMsgData, champVideoMsgPrive.value);
+        afficherMessage("Vidéo prête pour le message privé.", "#1B7A3E");
+      } catch (err) {
+        videoGalerieMsgData = "";
+        champVideoGalerieMsg.value = "";
+        mettreAJourApercu(apercuMediaMsg, photoGalerieMsgData, champPhotoMsgPrive.value, videoGalerieMsgData, champVideoMsgPrive.value);
+        afficherMessage(err.message || "Erreur avec la vidéo.", "#C62828");
+      }
+    });
+
+    champPhotoMsgPrive.addEventListener("input", () => {
+      mettreAJourApercu(apercuMediaMsg, photoGalerieMsgData, champPhotoMsgPrive.value, videoGalerieMsgData, champVideoMsgPrive.value);
+    });
+
+    champVideoMsgPrive.addEventListener("input", () => {
+      mettreAJourApercu(apercuMediaMsg, photoGalerieMsgData, champPhotoMsgPrive.value, videoGalerieMsgData, champVideoMsgPrive.value);
+    });
+
     btnInscription.addEventListener("click", async () => {
       const pseudo = document.getElementById("pseudo").value.trim();
       const email = document.getElementById("email").value.trim();
@@ -1827,13 +2127,15 @@
       if (!utilisateur || !conversationActive) return;
 
       const texteMsg = champMsgPrive.value.trim();
-      const videoMsg = champVideoMsgPrive.value.trim();
+      const photoFinale = photoGalerieMsgData || champPhotoMsgPrive.value.trim();
+      const videoFinale = videoGalerieMsgData || champVideoMsgPrive.value.trim();
 
-      if (!texteMsg) {
-        afficherMessage("Écris un message avant d'envoyer.", "#C62828");
+      if (!texteMsg && !photoFinale && !videoFinale) {
+        afficherMessage("Écris un message ou joins une photo/vidéo avant d'envoyer.", "#C62828");
         return;
       }
 
+      const texteEnregistre = texteMsg || (photoFinale ? "Photo envoyée" : "Vidéo envoyée");
       const nomExpediteur = pseudoActuel || utilisateur.email || "Membre Nexora";
 
       try {
@@ -1844,14 +2146,15 @@
           {
             expediteurId: utilisateur.uid,
             expediteurPseudo: nomExpediteur,
-            texte: texteMsg,
-            videoUrl: videoMsg,
+            texte: texteEnregistre,
+            photoUrl: photoFinale,
+            videoUrl: videoFinale,
             creeLe: serverTimestamp()
           }
         );
 
         await updateDoc(doc(db, "conversations", conversationActive.convId), {
-          dernierMessage: texteMsg,
+          dernierMessage: texteEnregistre,
           dernierEnvoyeurId: utilisateur.uid,
           misAJourLe: serverTimestamp()
         });
@@ -1868,7 +2171,14 @@
         });
 
         champMsgPrive.value = "";
+        champPhotoGalerieMsg.value = "";
+        champPhotoMsgPrive.value = "";
+        champVideoGalerieMsg.value = "";
         champVideoMsgPrive.value = "";
+        photoGalerieMsgData = "";
+        videoGalerieMsgData = "";
+        mettreAJourApercu(apercuMediaMsg, "", "", "", "");
+
         afficherMessage("Message privé envoyé !", "#1B7A3E");
         await chargerMessagesConversation(conversationActive.convId);
         await chargerConversations(utilisateur.uid);
@@ -1945,13 +2255,14 @@
     btnPublierPost.addEventListener("click", async () => {
       const utilisateur = auth.currentUser;
       const contenu = champTextePost.value.trim();
-      const videoUrl = champVideoPost.value.trim();
+      const photoFinale = photoGaleriePostData || champPhotoPost.value.trim();
+      const videoFinale = videoGaleriePostData || champVideoPost.value.trim();
       const groupeSelectionneId = selectCiblePost.value;
 
       if (!utilisateur) return;
 
-      if (!contenu) {
-        afficherMessage("Écris un message avant de publier.", "#C62828");
+      if (!contenu && !photoFinale && !videoFinale) {
+        afficherMessage("Écris un texte ou ajoute une photo/vidéo avant de publier.", "#C62828");
         return;
       }
 
@@ -1963,7 +2274,8 @@
 
         await addDoc(collection(db, "posts"), {
           contenu: contenu,
-          videoUrl: videoUrl,
+          photoUrl: photoFinale,
+          videoUrl: videoFinale,
           pseudo: nomAuteur,
           auteurId: utilisateur.uid,
           groupeId: groupeObj ? groupeObj.id : "",
@@ -1972,7 +2284,14 @@
         });
 
         champTextePost.value = "";
+        champPhotoGaleriePost.value = "";
+        champPhotoPost.value = "";
+        champVideoGaleriePost.value = "";
         champVideoPost.value = "";
+        photoGaleriePostData = "";
+        videoGaleriePostData = "";
+        mettreAJourApercu(apercuMediaPost, "", "", "", "");
+
         afficherMessage("Publication ajoutée au mur !", "#1B7A3E");
         await chargerPublications();
       } catch (erreur) {

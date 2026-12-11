@@ -1,0 +1,684 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#102B4E">
+<title>NEXORA CONNECT | Publications</title>
+
+<style>
+:root{
+ --orange:#F47721;
+ --dark:#102B4E;
+ --sky:#55BDEB;
+ --light:#F3F7FA;
+ --white:#FFFFFF;
+}
+*{box-sizing:border-box;margin:0;padding:0;font-family:Arial,sans-serif}
+body{background:var(--light);color:var(--dark)}
+header{
+ background:var(--dark);
+ color:white;
+ padding:15px;
+ display:flex;
+ justify-content:space-between;
+ align-items:center;
+ position:sticky;
+ top:0;
+ z-index:10;
+ box-shadow:0 2px 8px #0002;
+}
+.logo{font-size:21px;font-weight:bold;color:var(--orange)}
+.logo span{color:var(--sky)}
+header button{
+ background:var(--orange);
+ color:white;
+ border:0;
+ padding:9px 13px;
+ border-radius:7px;
+ font-weight:bold;
+ cursor:pointer;
+}
+main{max-width:680px;margin:22px auto;padding:0 12px}
+.card{
+ background:white;
+ border-radius:13px;
+ padding:17px;
+ margin-bottom:17px;
+ box-shadow:0 2px 10px #102b4e0d;
+}
+h2{font-size:19px;margin-bottom:15px;color:var(--dark)}
+textarea,input{
+ width:100%;
+ padding:13px;
+ border:1px solid #dce4eb;
+ border-radius:9px;
+ font-size:15px;
+ margin-bottom:11px;
+ outline:none;
+}
+textarea{height:110px;resize:vertical}
+textarea:focus,input:focus{border-color:var(--sky)}
+.primary{
+ background:var(--orange);
+ color:white;
+ border:0;
+ padding:12px 20px;
+ border-radius:9px;
+ font-weight:bold;
+ cursor:pointer;
+}
+.primary:disabled{opacity:.5}
+#message{font-size:14px;margin-top:12px;color:var(--orange)}
+.post-head{
+ display:flex;
+ justify-content:space-between;
+ align-items:center;
+ margin-bottom:12px;
+}
+.author{font-weight:bold;color:var(--dark)}
+.date{font-size:12px;color:#8995a3;margin-top:5px}
+.post-text{
+ line-height:1.6;
+ white-space:pre-wrap;
+ margin:12px 0;
+ overflow-wrap:anywhere;
+}
+.post-image{
+ width:100%;
+ border-radius:10px;
+ margin:8px 0;
+ max-height:430px;
+ object-fit:contain;
+ background:#f3f7fa;
+}
+.actions{
+ display:flex;
+ justify-content:space-around;
+ border-top:1px solid #e8edf1;
+ padding-top:12px;
+ margin-top:12px;
+ gap:5px;
+}
+.actions button{
+ border:0;
+ background:none;
+ color:var(--dark);
+ font-weight:bold;
+ cursor:pointer;
+ padding:8px 3px;
+ font-size:13px;
+}
+.actions button.liked{color:var(--orange)}
+.delete{
+ color:#d93636;
+ border:0;
+ background:none;
+ cursor:pointer;
+ font-weight:bold;
+}
+.comment{
+ background:#f1f7fa;
+ border-left:3px solid var(--sky);
+ border-radius:8px;
+ padding:10px;
+ margin-top:8px;
+ font-size:14px;
+ overflow-wrap:anywhere;
+}
+.comment small{display:block;color:#8995a3;margin-top:5px}
+.comment-form{display:flex;gap:7px;margin-top:12px}
+.comment-form input{margin:0;min-width:0}
+.comment-form button{
+ background:var(--dark);
+ color:white;
+ border:0;
+ border-radius:8px;
+ padding:0 13px;
+ cursor:pointer;
+}
+.empty{text-align:center;padding:30px;color:#788797}
+.hidden{display:none!important}
+.section-title{
+ border-left:4px solid var(--orange);
+ padding-left:10px;
+ margin-bottom:15px;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+ <div class="logo">NEXORA <span>CONNECT</span></div>
+ <button id="logout">Déconnexion</button>
+</header>
+
+<main>
+
+<section class="card">
+ <h2>Créer une publication</h2>
+
+ <textarea id="postText"
+ placeholder="Quoi de neuf ? Exprimez-vous..."></textarea>
+
+ <input id="imageUrl" type="url"
+ placeholder="Lien de votre photo (facultatif)">
+
+ <button class="primary" id="publish">Publier</button>
+
+ <div id="message"></div>
+</section>
+
+<h2 class="section-title">Fil d'actualité</h2>
+
+<div id="feed">
+ <div class="empty">Chargement des publications...</div>
+</div>
+
+</main>
+
+<script type="module">
+
+import {auth,db} from "./firebase.js";
+
+import {
+ onAuthStateChanged,
+ signOut
+} from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
+
+import {
+ collection,
+ addDoc,
+ getDoc,
+ doc,
+ setDoc,
+ deleteDoc,
+ query,
+ orderBy,
+ onSnapshot,
+ serverTimestamp,
+ limit
+} from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+
+
+const feed=document.getElementById("feed");
+const textInput=document.getElementById("postText");
+const imageInput=document.getElementById("imageUrl");
+const publishButton=document.getElementById("publish");
+const message=document.getElementById("message");
+
+let currentUser=null;
+let unsubscribeFeed=null;
+
+const postListeners=new Map();
+
+function notify(text){
+ message.textContent=text;
+}
+
+
+// AUTHENTIFICATION
+
+onAuthStateChanged(auth,user=>{
+
+ if(!user){
+  location.href="connexion.html";
+  return;
+ }
+
+ currentUser=user;
+ startFeed();
+
+});
+
+
+// DECONNEXION
+
+document.getElementById("logout").onclick=async()=>{
+
+ try{
+  await signOut(auth);
+  location.href="connexion.html";
+ }catch(error){
+  console.error(error);
+  alert("Erreur de déconnexion.");
+ }
+
+};
+
+
+// PUBLICATION
+
+publishButton.onclick=async()=>{
+
+ const content=textInput.value.trim();
+ const image=imageInput.value.trim();
+
+ if(!content && !image){
+  notify("Écrivez un message ou ajoutez une photo.");
+  return;
+ }
+
+ if(image){
+  try{
+   const url=new URL(image);
+   if(!["http:","https:"].includes(url.protocol)){
+    throw new Error();
+   }
+  }catch{
+   notify("Lien de photo invalide.");
+   return;
+  }
+ }
+
+ publishButton.disabled=true;
+ notify("Publication en cours...");
+
+ try{
+
+  await addDoc(collection(db,"publications"),{
+
+   uid:currentUser.uid,
+
+   author:currentUser.displayName || currentUser.email,
+
+   text:content,
+
+   imageUrl:image,
+
+   createdAt:serverTimestamp()
+
+  });
+
+  textInput.value="";
+  imageInput.value="";
+
+  notify("Publication réussie !");
+
+ }catch(error){
+
+  console.error(error);
+  notify("Erreur de publication. Vérifiez les règles Firestore.");
+
+ }finally{
+
+  publishButton.disabled=false;
+
+ }
+
+};
+
+
+// NETTOYAGE DES ABONNEMENTS
+
+function cleanListeners(){
+
+ postListeners.forEach(cleanup=>cleanup());
+ postListeners.clear();
+
+}
+
+
+// FIL D'ACTUALITE
+
+function startFeed(){
+
+ if(unsubscribeFeed)unsubscribeFeed();
+
+ const q=query(
+  collection(db,"publications"),
+  orderBy("createdAt","desc"),
+  limit(50)
+ );
+
+ unsubscribeFeed=onSnapshot(q,snapshot=>{
+
+  cleanListeners();
+  feed.innerHTML="";
+
+  if(snapshot.empty){
+
+   feed.innerHTML=
+   '<div class="empty">Aucune publication pour le moment. Soyez le premier à publier !</div>';
+
+   return;
+  }
+
+  snapshot.forEach(item=>{
+   renderPost(item);
+  });
+
+ },error=>{
+
+  console.error(error);
+
+  feed.innerHTML=
+  '<div class="empty">Impossible de charger les publications. Vérifiez les règles Firestore.</div>';
+
+ });
+
+}
+
+
+// AFFICHAGE DES PUBLICATIONS
+
+function renderPost(item){
+
+ const post=item.data();
+ const id=item.id;
+
+ const card=document.createElement("section");
+ card.className="card";
+
+ const date=post.createdAt?.toDate
+  ? post.createdAt.toDate().toLocaleString("fr-FR")
+  : "À l'instant";
+
+ card.innerHTML=`
+
+ <div class="post-head">
+  <div>
+   <div class="author"></div>
+   <div class="date"></div>
+  </div>
+  <button class="delete hidden">Supprimer</button>
+ </div>
+
+ <div class="post-text"></div>
+
+ <img class="post-image hidden" alt="Photo publiée">
+
+ <div class="actions">
+  <button class="like">❤️ J'aime (0)</button>
+  <button class="comment-toggle">💬 Commenter</button>
+  <button class="share">↗ Partager</button>
+ </div>
+
+ <div class="comment-area">
+  <div class="comments"></div>
+
+  <form class="comment-form">
+   <input placeholder="Écrire un commentaire..." required>
+   <button type="submit">Envoyer</button>
+  </form>
+ </div>
+
+ `;
+
+ card.querySelector(".author").textContent=
+ post.author || "Membre NEXORA";
+
+ card.querySelector(".date").textContent=date;
+
+ card.querySelector(".post-text").textContent=
+ post.text || "";
+
+
+// PHOTO
+
+ if(post.imageUrl){
+
+  const img=card.querySelector(".post-image");
+
+  img.src=post.imageUrl;
+  img.classList.remove("hidden");
+
+  img.onerror=()=>{
+   img.classList.add("hidden");
+  };
+
+ }
+
+
+// SUPPRESSION
+
+ const deleteButton=card.querySelector(".delete");
+
+ if(post.uid===currentUser.uid){
+
+  deleteButton.classList.remove("hidden");
+
+  deleteButton.onclick=async()=>{
+
+   if(!confirm("Supprimer cette publication ?"))return;
+
+   try{
+
+    await deleteDoc(doc(db,"publications",id));
+
+   }catch(error){
+
+    console.error(error);
+    alert("Impossible de supprimer cette publication.");
+
+   }
+
+  };
+
+ }
+
+
+// J'AIME
+
+ const likeButton=card.querySelector(".like");
+
+ const likeRef=doc(
+  db,"publications",id,"likes",currentUser.uid
+ );
+
+ const unsubscribeLikes=onSnapshot(
+  collection(db,"publications",id,"likes"),
+  snapshot=>{
+
+   const liked=snapshot.docs.some(
+    d=>d.id===currentUser.uid
+   );
+
+   likeButton.textContent=`❤️ J'aime (${snapshot.size})`;
+
+   likeButton.classList.toggle("liked",liked);
+
+  },
+  error=>console.error(error)
+ );
+
+
+ likeButton.onclick=async()=>{
+
+  likeButton.disabled=true;
+
+  try{
+
+   const existing=await getDoc(likeRef);
+
+   if(existing.exists()){
+
+    await deleteDoc(likeRef);
+
+   }else{
+
+    await setDoc(likeRef,{
+     uid:currentUser.uid,
+     createdAt:serverTimestamp()
+    });
+
+   }
+
+  }catch(error){
+
+   console.error(error);
+   alert("Erreur lors de l'enregistrement du J'aime.");
+
+  }finally{
+
+   likeButton.disabled=false;
+
+  }
+
+ };
+
+
+// COMMENTAIRES
+
+ const commentsArea=card.querySelector(".comments");
+
+ const commentsQuery=query(
+  collection(db,"publications",id,"comments"),
+  orderBy("createdAt","asc")
+ );
+
+ const unsubscribeComments=onSnapshot(
+  commentsQuery,
+  snapshot=>{
+
+   commentsArea.innerHTML="";
+
+   snapshot.forEach(comment=>{
+
+    const data=comment.data();
+
+    const div=document.createElement("div");
+    div.className="comment";
+
+    const author=document.createElement("strong");
+    author.textContent=data.author || "Membre";
+
+    const content=document.createElement("p");
+    content.textContent=data.text || "";
+
+    const date=document.createElement("small");
+
+    date.textContent=data.createdAt?.toDate
+     ? data.createdAt.toDate().toLocaleString("fr-FR")
+     : "";
+
+    div.append(author,content,date);
+    commentsArea.appendChild(div);
+
+   });
+
+  },
+  error=>console.error(error)
+ );
+
+
+// ENVOYER UN COMMENTAIRE
+
+ card.querySelector(".comment-form").onsubmit=async e=>{
+
+  e.preventDefault();
+
+  const input=e.currentTarget.querySelector("input");
+  const button=e.currentTarget.querySelector("button");
+
+  const content=input.value.trim();
+
+  if(!content)return;
+
+  button.disabled=true;
+
+  try{
+
+   await addDoc(
+    collection(db,"publications",id,"comments"),
+    {
+     uid:currentUser.uid,
+     author:currentUser.displayName || currentUser.email,
+     text:content,
+     createdAt:serverTimestamp()
+    }
+   );
+
+   input.value="";
+
+  }catch(error){
+
+   console.error(error);
+   alert("Impossible d'envoyer le commentaire.");
+
+  }finally{
+
+   button.disabled=false;
+
+  }
+
+ };
+
+
+// AFFICHER LES COMMENTAIRES
+
+ card.querySelector(".comment-toggle").onclick=()=>{
+
+  card.querySelector(".comment-area")
+  .classList.toggle("hidden");
+
+ };
+
+
+// PARTAGE
+
+ card.querySelector(".share").onclick=async()=>{
+
+  const url=new URL(location.href);
+  url.searchParams.set("publication",id);
+
+  try{
+
+   if(navigator.share){
+
+    await navigator.share({
+     title:"NEXORA CONNECT",
+     text:post.text || "Découvrez cette publication.",
+     url:url.href
+    });
+
+   }else if(navigator.clipboard){
+
+    await navigator.clipboard.writeText(url.href);
+    alert("Lien copié !");
+
+   }else{
+
+    prompt("Copiez ce lien :",url.href);
+
+   }
+
+  }catch(error){
+
+   if(error.name!=="AbortError"){
+    console.error(error);
+    alert("Erreur de partage.");
+   }
+
+  }
+
+ };
+
+ feed.appendChild(card);
+
+ postListeners.set(id,()=>{
+
+  unsubscribeLikes();
+  unsubscribeComments();
+
+ });
+
+}
+
+
+// FERMETURE DE LA PAGE
+
+window.addEventListener("pagehide",()=>{
+
+ if(unsubscribeFeed)unsubscribeFeed();
+
+ cleanListeners();
+
+});
+
+</script>
+
+</body>
+</html>

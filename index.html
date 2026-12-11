@@ -116,7 +116,7 @@
       margin-bottom: 5px;
     }
 
-    input, textarea {
+    input, textarea, select {
       width: 100%;
       padding: 11px 12px;
       margin-bottom: 12px;
@@ -134,7 +134,7 @@
       resize: vertical;
     }
 
-    input:focus, textarea:focus {
+    input:focus, textarea:focus, select:focus {
       outline: none;
       border-color: var(--bleu-ciel);
       background-color: var(--surface);
@@ -176,6 +176,7 @@
       padding: 7px 12px;
       font-size: 13px;
       margin-bottom: 0;
+      flex-shrink: 0;
     }
 
     button.btn-suivi {
@@ -284,7 +285,8 @@
 
     .carte-membre,
     .carte-notif,
-    .carte-post {
+    .carte-post,
+    .carte-groupe {
       background-color: var(--surface);
       border: 1px solid var(--bordure);
       border-radius: 10px;
@@ -293,12 +295,20 @@
       text-align: left;
     }
 
-    .carte-membre {
+    .carte-membre,
+    .carte-groupe {
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 10px;
+    }
+
+    .carte-membre {
       border-left: 3px solid var(--orange-vif);
+    }
+
+    .carte-groupe {
+      border-left: 3px solid var(--bleu-fonce);
     }
 
     .nom-membre {
@@ -310,6 +320,7 @@
     .sous-membre {
       font-size: 12px;
       color: var(--texte-secondaire);
+      margin-top: 2px;
     }
 
     .carte-notif {
@@ -345,6 +356,17 @@
       font-weight: 700;
       color: var(--orange-vif);
       font-size: 13px;
+    }
+
+    .tag-groupe {
+      display: inline-block;
+      background-color: rgba(56, 189, 248, 0.16);
+      color: var(--bleu-fonce);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      margin-bottom: 6px;
     }
 
     .date-post {
@@ -413,8 +435,8 @@
       margin-bottom: 0;
     }
   </style>
-</head>
-<body>
+  </head>
+  <body>
 
   <div class="boite">
     <div class="marque">
@@ -454,6 +476,7 @@
       <div class="stats-ligne">
         <span id="stat-abonnements" class="pilule-stat">Abonnements : 0</span>
         <span id="stat-abonnes" class="pilule-stat">Abonnés : 0</span>
+        <span id="stat-groupes" class="pilule-stat">Groupes : 0</span>
       </div>
 
       <div class="bloc-carte">
@@ -478,6 +501,25 @@
         </div>
       </div>
 
+      <!-- Groupes -->
+      <h2 class="titre-section">
+        <span>Groupes Nexora</span>
+        <span id="badge-groupes" class="compteur-badge neutre">0</span>
+      </h2>
+      <div class="bloc-carte">
+        <label for="nom-groupe">Créer un nouveau groupe</label>
+        <input type="text" id="nom-groupe" maxlength="60" placeholder="Ex : Créateurs & Entrepreneurs" />
+
+        <label for="desc-groupe">Description du groupe</label>
+        <input type="text" id="desc-groupe" maxlength="160" placeholder="De quoi parle ce groupe ?" />
+
+        <button type="button" id="btn-creer-groupe" class="secondaire">Créer le groupe</button>
+
+        <div id="liste-groupes">
+          <div class="mur-vide">Chargement des groupes...</div>
+        </div>
+      </div>
+
       <!-- Notifications -->
       <h2 class="titre-section">
         <span>Notifications</span>
@@ -494,12 +536,25 @@
 
       <!-- Mur de publications -->
       <div class="bloc-carte">
-        <label for="texte-post">Publier sur le mur de Nexora</label>
+        <label for="texte-post">Publier sur Nexora</label>
         <textarea id="texte-post" maxlength="500" placeholder="Partage une nouvelle, une idée ou un message avec la communauté..."></textarea>
+
+        <label for="cible-post">Destination de la publication</label>
+        <select id="cible-post">
+          <option value="">Mur général de Nexora</option>
+        </select>
+
         <button id="btn-publier-post">Publier</button>
       </div>
 
       <h2 class="titre-section"><span>Fil de la communauté</span></h2>
+      <div class="bloc-carte" style="padding: 10px 12px; margin-bottom: 8px;">
+        <label for="filtre-fil">Filtrer le fil</label>
+        <select id="filtre-fil" style="margin-bottom: 0;">
+          <option value="TOUS">Toutes les publications</option>
+          <option value="GENERAL">Mur général uniquement</option>
+        </select>
+      </div>
       <div id="liste-posts">
         <div class="mur-vide">Chargement des publications...</div>
       </div>
@@ -522,8 +577,7 @@
       </ul>
     </div>
   </div>
-
-  <script type="module">
+      <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
     import {
       getAuth,
@@ -546,6 +600,8 @@
       where,
       orderBy,
       limit,
+      arrayUnion,
+      arrayRemove,
       serverTimestamp
     } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
 
@@ -568,13 +624,20 @@
     const affichageEmail = document.getElementById("affichage-email");
     const statAbonnements = document.getElementById("stat-abonnements");
     const statAbonnes = document.getElementById("stat-abonnes");
+    const statGroupes = document.getElementById("stat-groupes");
     const champNouveauPseudo = document.getElementById("nouveau-pseudo");
     const champRecherche = document.getElementById("champ-recherche");
     const conteneurRecherche = document.getElementById("resultats-recherche");
     const badgeMembres = document.getElementById("badge-membres");
+    const champNomGroupe = document.getElementById("nom-groupe");
+    const champDescGroupe = document.getElementById("desc-groupe");
+    const conteneurGroupes = document.getElementById("liste-groupes");
+    const badgeGroupes = document.getElementById("badge-groupes");
     const badgeNotifs = document.getElementById("badge-notifs");
     const conteneurNotifs = document.getElementById("liste-notifs");
     const champTextePost = document.getElementById("texte-post");
+    const selectCiblePost = document.getElementById("cible-post");
+    const selectFiltreFil = document.getElementById("filtre-fil");
     const conteneurPosts = document.getElementById("liste-posts");
     const zoneMessage = document.getElementById("message");
 
@@ -582,6 +645,7 @@
     const btnConnexion = document.getElementById("btn-connexion");
     const btnSauverPseudo = document.getElementById("btn-sauver-pseudo");
     const btnRechercher = document.getElementById("btn-rechercher");
+    const btnCreerGroupe = document.getElementById("btn-creer-groupe");
     const btnToutLu = document.getElementById("btn-tout-lu");
     const btnPublierPost = document.getElementById("btn-publier-post");
     const btnDeconnexion = document.getElementById("btn-deconnexion");
@@ -590,6 +654,7 @@
 
     let pseudoActuel = "";
     let abonnementsIds = new Set();
+    let groupesCaches = [];
 
     btnToggleRegles.addEventListener("click", () => {
       const estVisible = panneauRegles.style.display === "block";
@@ -791,6 +856,165 @@
       }
     }
 
+    function mettreAJourSelecteursGroupes(groupes, uidCourant) {
+      const ciblePrecedente = selectCiblePost.value;
+      const filtrePrecedent = selectFiltreFil.value;
+
+      selectCiblePost.innerHTML = '<option value="">Mur général de Nexora</option>';
+      selectFiltreFil.innerHTML =
+        '<option value="TOUS">Toutes les publications</option>' +
+        '<option value="GENERAL">Mur général uniquement</option>';
+
+      groupes.forEach((g) => {
+        const membres = Array.isArray(g.membres) ? g.membres : [];
+        if (membres.includes(uidCourant)) {
+          const optCible = document.createElement("option");
+          optCible.value = g.id;
+          optCible.textContent = "Groupe : " + g.nom;
+          selectCiblePost.appendChild(optCible);
+        }
+
+        const optFiltre = document.createElement("option");
+        optFiltre.value = g.id;
+        optFiltre.textContent = "Groupe : " + g.nom;
+        selectFiltreFil.appendChild(optFiltre);
+      });
+
+      if ([...selectCiblePost.options].some((o) => o.value === ciblePrecedente)) {
+        selectCiblePost.value = ciblePrecedente;
+      }
+      if ([...selectFiltreFil.options].some((o) => o.value === filtrePrecedent)) {
+        selectFiltreFil.value = filtrePrecedent;
+      }
+    }
+
+    async function basculerAdhesionGroupe(groupe) {
+      const utilisateur = auth.currentUser;
+      if (!utilisateur) return;
+
+      const membres = Array.isArray(groupe.membres) ? groupe.membres : [];
+      const estMembre = membres.includes(utilisateur.uid);
+      const refGroupe = doc(db, "groups", groupe.id);
+
+      try {
+        if (estMembre) {
+          await updateDoc(refGroupe, {
+            membres: arrayRemove(utilisateur.uid)
+          });
+          afficherMessage("Vous avez quitté le groupe « " + groupe.nom + " ».", "#4B607A");
+        } else {
+          await updateDoc(refGroupe, {
+            membres: arrayUnion(utilisateur.uid)
+          });
+
+          const nomActeur = pseudoActuel || utilisateur.email || "Membre Nexora";
+          if (groupe.createurId && groupe.createurId !== utilisateur.uid) {
+            await addDoc(collection(db, "notifications"), {
+              destinataireId: groupe.createurId,
+              emetteurId: utilisateur.uid,
+              emetteurPseudo: nomActeur,
+              type: "group_join",
+              message: nomActeur + " a rejoint votre groupe « " + groupe.nom + " ».",
+              lu: false,
+              creeLe: serverTimestamp()
+            });
+          }
+
+          afficherMessage("Vous avez rejoint le groupe « " + groupe.nom + " » !", "#1B7A3E");
+        }
+
+        await chargerGroupes(utilisateur.uid);
+        await chargerPublications();
+      } catch (erreur) {
+        afficherMessage("Erreur lors de la mise à jour du groupe.", "#C62828");
+      }
+    }
+
+    async function chargerGroupes(uidCourant) {
+      conteneurGroupes.innerHTML = '<div class="mur-vide">Chargement des groupes...</div>';
+
+      try {
+        const snapGroupes = await getDocs(collection(db, "groups"));
+        const groupes = [];
+        let nbGroupesMembre = 0;
+
+        snapGroupes.forEach((docG) => {
+          const data = docG.data();
+          const membres = Array.isArray(data.membres) ? data.membres : [];
+          if (membres.includes(uidCourant)) {
+            nbGroupesMembre += 1;
+          }
+          groupes.push({
+            id: docG.id,
+            nom: data.nom || "Groupe Nexora",
+            description: data.description || "",
+            createurId: data.createurId || "",
+            createurPseudo: data.createurPseudo || "Membre Nexora",
+            membres: membres,
+            creeLe: data.creeLe
+          });
+        });
+
+        groupes.sort((a, b) => {
+          const ta = a.creeLe && typeof a.creeLe.toMillis === "function" ? a.creeLe.toMillis() : Date.now();
+          const tb = b.creeLe && typeof b.creeLe.toMillis === "function" ? b.creeLe.toMillis() : Date.now();
+          return tb - ta;
+        });
+
+        groupesCaches = groupes;
+        badgeGroupes.textContent = String(groupes.length);
+        statGroupes.textContent = "Groupes : " + nbGroupesMembre;
+        mettreAJourSelecteursGroupes(groupes, uidCourant);
+
+        if (groupes.length === 0) {
+          conteneurGroupes.innerHTML = '<div class="mur-vide">Aucun groupe créé pour le moment. Créez le premier !</div>';
+          return;
+        }
+
+        conteneurGroupes.innerHTML = "";
+
+        groupes.forEach((groupe) => {
+          const estMembre = groupe.membres.includes(uidCourant);
+
+          const carte = document.createElement("div");
+          carte.className = "carte-groupe";
+
+          const infos = document.createElement("div");
+
+          const nom = document.createElement("div");
+          nom.className = "nom-membre";
+          nom.textContent = groupe.nom;
+
+          const meta = document.createElement("div");
+          meta.className = "sous-membre";
+          meta.textContent =
+            "Par " + groupe.createurPseudo + " • " + groupe.membres.length +
+            (groupe.membres.length > 1 ? " membres" : " membre");
+
+          infos.appendChild(nom);
+          if (groupe.description) {
+            const desc = document.createElement("div");
+            desc.className = "sous-membre";
+            desc.textContent = groupe.description;
+            infos.appendChild(desc);
+          }
+          infos.appendChild(meta);
+
+          const bouton = document.createElement("button");
+          bouton.type = "button";
+          bouton.className = estMembre ? "btn-petit btn-suivi" : "btn-petit";
+          bouton.textContent = estMembre ? "Quitter" : "Rejoindre";
+          bouton.addEventListener("click", () => basculerAdhesionGroupe(groupe));
+
+          carte.appendChild(infos);
+          carte.appendChild(bouton);
+          conteneurGroupes.appendChild(carte);
+        });
+      } catch (erreur) {
+        conteneurGroupes.innerHTML = '<div class="mur-vide">Impossible de charger les groupes.</div>';
+      }
+    }
+
     async function chargerNotifications(uid) {
       conteneurNotifs.innerHTML = '<div class="mur-vide">Chargement des notifications...</div>';
 
@@ -859,25 +1083,36 @@
 
     async function chargerPublications() {
       conteneurPosts.innerHTML = '<div class="mur-vide">Chargement des publications...</div>';
+      const filtreChoisi = selectFiltreFil.value;
 
       try {
         const requetePosts = query(
           collection(db, "posts"),
           orderBy("creeLe", "desc"),
-          limit(30)
+          limit(40)
         );
         const instantane = await getDocs(requetePosts);
 
-        if (instantane.empty) {
-          conteneurPosts.innerHTML = '<div class="mur-vide">Aucune publication pour le moment. Soyez le premier à écrire !</div>';
+        const postsFiltres = [];
+        instantane.forEach((docPost) => {
+          const donnees = docPost.data();
+          const groupeIdPost = donnees.groupeId || "";
+
+          if (filtreChoisi === "GENERAL" && groupeIdPost) return;
+          if (filtreChoisi !== "TOUS" && filtreChoisi !== "GENERAL" && groupeIdPost !== filtreChoisi) {
+            return;
+          }
+          postsFiltres.push(donnees);
+        });
+
+        if (postsFiltres.length === 0) {
+          conteneurPosts.innerHTML = '<div class="mur-vide">Aucune publication dans cette vue pour le moment.</div>';
           return;
         }
 
         conteneurPosts.innerHTML = "";
 
-        instantane.forEach((docPost) => {
-          const donnees = docPost.data();
-
+        postsFiltres.forEach((donnees) => {
           const carte = document.createElement("div");
           carte.className = "carte-post";
 
@@ -892,13 +1127,21 @@
           dateSpan.className = "date-post";
           dateSpan.textContent = formaterDate(donnees.creeLe);
 
+          entete.appendChild(auteur);
+          entete.appendChild(dateSpan);
+          carte.appendChild(entete);
+
+          if (donnees.groupeNom) {
+            const tag = document.createElement("span");
+            tag.className = "tag-groupe";
+            tag.textContent = "Groupe : " + donnees.groupeNom;
+            carte.appendChild(tag);
+          }
+
           const texte = document.createElement("p");
           texte.className = "texte-post";
           texte.textContent = donnees.contenu || "";
 
-          entete.appendChild(auteur);
-          entete.appendChild(dateSpan);
-          carte.appendChild(entete);
           carte.appendChild(texte);
           conteneurPosts.appendChild(carte);
         });
@@ -914,6 +1157,7 @@
         await chargerProfil(utilisateur);
         await chargerStatsAbonnements(utilisateur.uid);
         await rechercherMembres(utilisateur.uid);
+        await chargerGroupes(utilisateur.uid);
         await chargerNotifications(utilisateur.uid);
         await chargerPublications();
       } else {
@@ -923,6 +1167,7 @@
         affichageEmail.textContent = "";
         conteneurPosts.innerHTML = "";
         conteneurRecherche.innerHTML = "";
+        conteneurGroupes.innerHTML = "";
         conteneurNotifs.innerHTML = "";
       }
     });
@@ -1020,6 +1265,45 @@
       }
     });
 
+    btnCreerGroupe.addEventListener("click", async () => {
+      const utilisateur = auth.currentUser;
+      const nomGroupe = champNomGroupe.value.trim();
+      const descGroupe = champDescGroupe.value.trim();
+
+      if (!utilisateur) return;
+
+      if (!nomGroupe) {
+        afficherMessage("Saisis un nom de groupe avant de créer.", "#C62828");
+        return;
+      }
+
+      const nomCreateur = pseudoActuel || utilisateur.email || "Membre Nexora";
+
+      try {
+        afficherMessage("Création du groupe...", "#0F294A");
+
+        await addDoc(collection(db, "groups"), {
+          nom: nomGroupe,
+          description: descGroupe,
+          createurId: utilisateur.uid,
+          createurPseudo: nomCreateur,
+          membres: [utilisateur.uid],
+          creeLe: serverTimestamp()
+        });
+
+        champNomGroupe.value = "";
+        champDescGroupe.value = "";
+        afficherMessage("Groupe « " + nomGroupe + " » créé !", "#1B7A3E");
+        await chargerGroupes(utilisateur.uid);
+      } catch (erreur) {
+        afficherMessage("Erreur lors de la création du groupe.", "#C62828");
+      }
+    });
+
+    selectFiltreFil.addEventListener("change", async () => {
+      await chargerPublications();
+    });
+
     btnToutLu.addEventListener("click", async () => {
       const utilisateur = auth.currentUser;
       if (!utilisateur) return;
@@ -1049,6 +1333,7 @@
     btnPublierPost.addEventListener("click", async () => {
       const utilisateur = auth.currentUser;
       const contenu = champTextePost.value.trim();
+      const groupeSelectionneId = selectCiblePost.value;
 
       if (!utilisateur) return;
 
@@ -1058,6 +1343,7 @@
       }
 
       const nomAuteur = pseudoActuel || utilisateur.email || "Membre Nexora";
+      const groupeObj = groupesCaches.find((g) => g.id === groupeSelectionneId);
 
       try {
         afficherMessage("Publication en cours...", "#0F294A");
@@ -1066,6 +1352,8 @@
           contenu: contenu,
           pseudo: nomAuteur,
           auteurId: utilisateur.uid,
+          groupeId: groupeObj ? groupeObj.id : "",
+          groupeNom: groupeObj ? groupeObj.nom : "",
           creeLe: serverTimestamp()
         });
 

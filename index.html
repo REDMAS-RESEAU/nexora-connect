@@ -261,8 +261,8 @@
       margin-top: 6px;
       font-weight: 700;
       color: var(--bleu-fonce);
-    }
-    .espace-membre {
+                                 }
+        .espace-membre {
       display: none;
       text-align: center;
     }
@@ -481,6 +481,66 @@
       color: var(--texte-secondaire);
     }
 
+    .barre-interactions {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: 1px solid var(--bordure);
+    }
+
+    button.btn-like.actif {
+      background-color: rgba(255, 107, 26, 0.14);
+      color: var(--orange-vif);
+      border: 1px solid var(--orange-vif);
+    }
+
+    .zone-commentaires {
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: 1px dashed var(--bordure);
+    }
+
+    .barre-emojis {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+
+    button.btn-emoji {
+      width: auto;
+      padding: 4px 8px;
+      font-size: 14px;
+      line-height: 1.2;
+      margin-bottom: 0;
+      background-color: var(--fond-page);
+      color: var(--bleu-fonce);
+      border: 1px solid var(--bordure);
+      border-radius: 999px;
+    }
+
+    button.btn-emoji:hover {
+      background-color: #E3EFFB;
+      border-color: var(--bleu-ciel);
+    }
+
+    .liste-commentaires {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+
+    .item-commentaire {
+      background-color: var(--fond-page);
+      border: 1px solid var(--bordure);
+      border-radius: 8px;
+      padding: 7px 9px;
+      font-size: 12px;
+      line-height: 1.35;
+    }
+
     .carte-notif {
       border-left: 3px solid var(--bleu-ciel);
     }
@@ -656,7 +716,7 @@
           <div id="infos-parrain" class="sous-membre"></div>
         </div>
       </div>
-      <!-- Recherche d'utilisateurs et abonnements -->
+            <!-- Recherche d'utilisateurs et abonnements -->
       <h2 class="titre-section">
         <span>Rechercher des membres</span>
         <span id="badge-membres" class="compteur-badge neutre">0</span>
@@ -798,14 +858,14 @@
       <h2>Règles de la communauté Nexora</h2>
       <ul>
         <li><strong>Respect et bienveillance :</strong> échangez avec courtoisie. Harcèlement, insultes, menaces et discriminations sont interdits.</li>
-        <li><strong>Contenus sains :</strong> partagez des publications, photos et vidéos adaptées. Sont interdits les contenus violents, sexuellement explicites, haineux, illégaux ou le spam.</li>
+        <li><strong>Contenus sains :</strong> partagez des publications, photos, vidéos et commentaires adaptées. Sont interdits les contenus violents, sexuellement explicites, haineux, illégaux ou le spam.</li>
+        <li><strong>Emojis autorisés :</strong> seuls les emojis sélectionnés sur la plateforme (👍, ❤️, 🔥, 👏, 😂, 🙏, 💡, 🚀) sont proposés et conservés dans les commentaires.</li>
         <li><strong>Authenticité et vie privée :</strong> n'usurpez pas l'identité d'autrui et ne publiez pas d'informations personnelles sensibles sans accord.</li>
-        <li><strong>Sécurité du compte :</strong> protégez votre mot de passe et signalez tout abus ou comportement suspect.</li>
         <li><strong>Modération :</strong> tout contenu ou compte ne respectant pas ces règles pourra être masqué, suspendu ou supprimé.</li>
       </ul>
     </div>
   </div>
-  <script type="module">
+    <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
     import {
       getAuth,
@@ -850,6 +910,7 @@
     const CREDITS_DEPART = 10;
     const BONUS_PARRAIN = 5;
     const MAX_VIDEO_GALERIE_OCTETS = 650000;
+    const EMOJIS_AUTORISES = ["👍", "❤️", "🔥", "👏", "😂", "🙏", "💡", "🚀"];
 
     const zoneInvite = document.getElementById("zone-invite");
     const zoneMembre = document.getElementById("zone-membre");
@@ -915,6 +976,7 @@
     let abonnementsIds = new Set();
     let groupesCaches = [];
     let conversationActive = null;
+    const commentairesOuverts = new Set();
 
     let photoGaleriePostData = "";
     let videoGaleriePostData = "";
@@ -933,6 +995,23 @@
         .replace(/[^A-Z0-9]/g, "")
         .slice(0, 12);
       return base || "NEXORA";
+    }
+
+    function nettoyerTexteCommentaire(texteBrut) {
+      const texte = String(texteBrut || "").trim();
+      if (!texte) return "";
+      let resultat = "";
+      for (const ch of texte) {
+        if (EMOJIS_AUTORISES.includes(ch)) {
+          resultat += ch;
+        } else {
+          const code = ch.codePointAt(0) || 0;
+          if (code >= 0x20 && code <= 0x024F) {
+            resultat += ch;
+          }
+        }
+      }
+      return resultat.trim().slice(0, 300);
     }
 
     btnToggleRegles.addEventListener("click", () => {
@@ -1451,7 +1530,7 @@
         conteneurConvs.innerHTML = '<div class="mur-vide">Impossible de charger les conversations.</div>';
       }
     }
-        async function rechercherMembres(uidCourant) {
+          async function rechercherMembres(uidCourant) {
       const filtre = champRecherche.value.trim().toLowerCase();
       conteneurRecherche.innerHTML = '<div class="mur-vide">Recherche en cours...</div>';
 
@@ -1686,8 +1765,8 @@
       } catch (erreur) {
         conteneurGroupes.innerHTML = '<div class="mur-vide">Impossible de charger les groupes.</div>';
       }
-    }
-        async function chargerNotifications(uid) {
+          }
+          async function chargerNotifications(uid) {
       conteneurNotifs.innerHTML = '<div class="mur-vide">Chargement des notifications...</div>';
 
       try {
@@ -1760,7 +1839,88 @@
       }
     }
 
+    async function basculerLikePost(post) {
+      const utilisateur = auth.currentUser;
+      if (!utilisateur) return;
+
+      const listeLikes = Array.isArray(post.likes) ? post.likes : [];
+      const dejaAime = listeLikes.includes(utilisateur.uid);
+      const refPost = doc(db, "posts", post.id);
+      const nomActeur = pseudoActuel || utilisateur.email || "Membre Nexora";
+
+      try {
+        if (dejaAime) {
+          const nouveauxLikes = listeLikes.filter((id) => id !== utilisateur.uid);
+          await updateDoc(refPost, {
+            likes: nouveauxLikes,
+            likesCount: nouveauxLikes.length
+          });
+        } else {
+          const nouveauxLikes = [...listeLikes, utilisateur.uid];
+          await updateDoc(refPost, {
+            likes: nouveauxLikes,
+            likesCount: nouveauxLikes.length
+          });
+
+          if (post.auteurId && post.auteurId !== utilisateur.uid) {
+            await addDoc(collection(db, "notifications"), {
+              destinataireId: post.auteurId,
+              emetteurId: utilisateur.uid,
+              emetteurPseudo: nomActeur,
+              type: "like",
+              message: nomActeur + " a aimé votre publication.",
+              lu: false,
+              creeLe: serverTimestamp()
+            });
+          }
+        }
+        await chargerPublications();
+      } catch (erreur) {
+        afficherMessage("Erreur lors de la mise à jour du like.", "#C62828");
+      }
+    }
+
+    async function chargerListeCommentaires(postId, conteneurListe) {
+      conteneurListe.innerHTML = '<div class="sous-membre">Chargement des commentaires...</div>';
+      try {
+        const snapComms = await getDocs(
+          query(
+            collection(db, "posts", postId, "comments"),
+            orderBy("creeLe", "asc"),
+            limit(30)
+          )
+        );
+
+        if (snapComms.empty) {
+          conteneurListe.innerHTML = '<div class="sous-membre">Aucun commentaire pour le moment.</div>';
+          return;
+        }
+
+        conteneurListe.innerHTML = "";
+        snapComms.forEach((docC) => {
+          const c = docC.data();
+          const item = document.createElement("div");
+          item.className = "item-commentaire";
+
+          const entete = document.createElement("div");
+          entete.className = "meta-msg";
+          entete.textContent = (c.pseudo || "Membre Nexora") + " • " + formaterDate(c.creeLe);
+
+          const corps = document.createElement("div");
+          corps.textContent = c.texte || "";
+
+          item.appendChild(entete);
+          item.appendChild(corps);
+          conteneurListe.appendChild(item);
+        });
+      } catch (erreur) {
+        conteneurListe.innerHTML = '<div class="sous-membre">Impossible de charger les commentaires.</div>';
+      }
+    }
+
     async function chargerPublications() {
+      const utilisateur = auth.currentUser;
+      const uidCourant = utilisateur ? utilisateur.uid : "";
       conteneurPosts.innerHTML = '<div class="mur-vide">Chargement des publications...</div>';
       const filtreChoisi = selectFiltreFil.value;
 
@@ -1791,7 +1951,7 @@
           ) {
             return;
           }
-          postsFiltres.push(donnees);
+          postsFiltres.push({ id: docPost.id, ...donnees });
         });
 
         if (postsFiltres.length === 0) {
@@ -1840,6 +2000,117 @@
           const lecteurVideo = creerLecteurVideo(donnees.videoUrl);
           if (lecteurVideo) carte.appendChild(lecteurVideo);
 
+          const listeLikes = Array.isArray(donnees.likes) ? donnees.likes : [];
+          const nbLikes = typeof donnees.likesCount === "number" ? donnees.likesCount : listeLikes.length;
+          const dejaAime = uidCourant && listeLikes.includes(uidCourant);
+
+          const barreActions = document.createElement("div");
+          barreActions.className = "barre-interactions";
+
+          const btnLike = document.createElement("button");
+          btnLike.type = "button";
+          btnLike.className = dejaAime ? "btn-petit btn-like actif" : "btn-petit btn-suivi";
+          btnLike.textContent = (dejaAime ? "Aimé" : "J'aime") + " (" + nbLikes + ")";
+          btnLike.addEventListener("click", () => basculerLikePost(donnees));
+
+          const zoneComm = document.createElement("div");
+          zoneComm.className = "zone-commentaires";
+          const estOuvert = commentairesOuverts.has(donnees.id);
+          zoneComm.style.display = estOuvert ? "block" : "none";
+
+          const listeCommEl = document.createElement("div");
+          listeCommEl.className = "liste-commentaires";
+
+          const barreEmojis = document.createElement("div");
+          barreEmojis.className = "barre-emojis";
+
+          const inputComm = document.createElement("input");
+          inputComm.type = "text";
+          inputComm.maxLength = 300;
+          inputComm.placeholder = "Écris un commentaire (emojis autorisés ci-dessus)...";
+          inputComm.style.marginBottom = "8px";
+
+          EMOJIS_AUTORISES.forEach((em) => {
+            const btnEm = document.createElement("button");
+            btnEm.type = "button";
+            btnEm.className = "btn-emoji";
+            btnEm.textContent = em;
+            btnEm.title = "Ajouter l'emoji " + em;
+            btnEm.addEventListener("click", () => {
+              inputComm.value = (inputComm.value + " " + em).trim();
+              inputComm.focus();
+            });
+            barreEmojis.appendChild(btnEm);
+          });
+
+          const btnEnvoyerComm = document.createElement("button");
+          btnEnvoyerComm.type = "button";
+          btnEnvoyerComm.className = "btn-petit secondaire";
+          btnEnvoyerComm.textContent = "Commenter";
+          btnEnvoyerComm.addEventListener("click", async () => {
+            const u = auth.currentUser;
+            if (!u) return;
+            const propre = nettoyerTexteCommentaire(inputComm.value);
+            if (!propre) {
+              afficherMessage("Écris un commentaire ou choisis un emoji autorisé.", "#C62828");
+              return;
+            }
+            const nomComm = pseudoActuel || u.email || "Membre Nexora";
+            try {
+              await addDoc(collection(db, "posts", donnees.id, "comments"), {
+                auteurId: u.uid,
+                pseudo: nomComm,
+                texte: propre,
+                creeLe: serverTimestamp()
+              });
+              if (donnees.auteurId && donnees.auteurId !== u.uid) {
+                await addDoc(collection(db, "notifications"), {
+                  destinataireId: donnees.auteurId,
+                  emetteurId: u.uid,
+                  emetteurPseudo: nomComm,
+                  type: "comment",
+                  message: nomComm + " a commenté votre publication.",
+                  lu: false,
+                  creeLe: serverTimestamp()
+                });
+              }
+              inputComm.value = "";
+              await chargerListeCommentaires(donnees.id, listeCommEl);
+              afficherMessage("Commentaire publié !", "#1B7A3E");
+            } catch (err) {
+              afficherMessage("Erreur lors de l'envoi du commentaire.", "#C62828");
+            }
+          });
+
+          const btnToggleComm = document.createElement("button");
+          btnToggleComm.type = "button";
+          btnToggleComm.className = "btn-petit btn-suivi";
+          btnToggleComm.textContent = "Commentaires";
+          btnToggleComm.addEventListener("click", async () => {
+            if (commentairesOuverts.has(donnees.id)) {
+              commentairesOuverts.delete(donnees.id);
+              zoneComm.style.display = "none";
+            } else {
+              commentairesOuverts.add(donnees.id);
+              zoneComm.style.display = "block";
+              await chargerListeCommentaires(donnees.id, listeCommEl);
+            }
+          });
+
+          barreActions.appendChild(btnLike);
+          barreActions.appendChild(btnToggleComm);
+          carte.appendChild(barreActions);
+
+          zoneComm.appendChild(listeCommEl);
+          zoneComm.appendChild(barreEmojis);
+          zoneComm.appendChild(inputComm);
+          zoneComm.appendChild(btnEnvoyerComm);
+          carte.appendChild(zoneComm);
+
+          if (estOuvert) {
+            chargerListeCommentaires(donnees.id, listeCommEl);
+          }
+
           conteneurPosts.appendChild(carte);
         });
       } catch (erreur) {
@@ -1872,7 +2143,7 @@
         conteneurNotifs.innerHTML = "";
       }
     });
-        champPhotoGaleriePost.addEventListener("change", async () => {
+          champPhotoGaleriePost.addEventListener("change", async () => {
       const fichier = champPhotoGaleriePost.files && champPhotoGaleriePost.files[0];
       if (!fichier) {
         photoGaleriePostData = "";
@@ -2276,6 +2547,8 @@
           contenu: contenu,
           photoUrl: photoFinale,
           videoUrl: videoFinale,
+          likes: [],
+          likesCount: 0,
           pseudo: nomAuteur,
           auteurId: utilisateur.uid,
           groupeId: groupeObj ? groupeObj.id : "",

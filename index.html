@@ -27,10 +27,10 @@
       color: var(--bleu-fonce);
       display: flex;
       justify-content: center;
-      align-items: center;
+      align-items: flex-start;
       min-height: 100vh;
       margin: 0;
-      padding: 16px;
+      padding: 20px 14px;
     }
 
     .boite {
@@ -41,7 +41,7 @@
       border: 1px solid var(--bordure);
       border-top: 5px solid var(--orange-vif);
       width: 100%;
-      max-width: 400px;
+      max-width: 460px;
     }
 
     .marque {
@@ -75,6 +75,13 @@
       color: var(--orange-vif);
     }
 
+    h2.titre-section {
+      font-size: 16px;
+      margin: 18px 0 10px;
+      color: var(--bleu-fonce);
+      text-align: left;
+    }
+
     p.sous-titre {
       text-align: center;
       color: var(--texte-secondaire);
@@ -91,19 +98,25 @@
       margin-bottom: 5px;
     }
 
-    input {
+    input, textarea {
       width: 100%;
       padding: 11px 12px;
       margin-bottom: 12px;
       border: 1.5px solid var(--bordure);
       border-radius: 8px;
       font-size: 14px;
+      font-family: inherit;
       color: var(--bleu-fonce);
       background-color: #FAFBFD;
       transition: border-color 0.2s, box-shadow 0.2s;
     }
 
-    input:focus {
+    textarea {
+      min-height: 82px;
+      resize: vertical;
+    }
+
+    input:focus, textarea:focus {
       outline: none;
       border-color: var(--bleu-ciel);
       background-color: var(--surface);
@@ -158,7 +171,7 @@
       border: 1px solid var(--bordure);
       font-size: 13px;
       padding: 8px 12px;
-      margin-top: 6px;
+      margin-top: 8px;
       margin-bottom: 0;
     }
 
@@ -180,22 +193,75 @@
       border-radius: 8px;
       font-weight: 700;
       font-size: 16px;
-      margin-bottom: 8px;
+      margin-bottom: 6px;
     }
 
     .infos-compte {
       color: var(--texte-secondaire);
       font-size: 13px;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
     }
 
-    .bloc-pseudo {
+    .bloc-carte {
       text-align: left;
       background-color: var(--fond-page);
       border: 1px solid var(--bordure);
       border-radius: 10px;
       padding: 12px;
       margin-bottom: 12px;
+    }
+
+    .liste-posts {
+      text-align: left;
+      margin-top: 10px;
+    }
+
+    .carte-post {
+      background-color: var(--surface);
+      border: 1px solid var(--bordure);
+      border-left: 3px solid var(--bleu-ciel);
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+
+    .entete-post {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+      font-size: 12px;
+    }
+
+    .auteur-post {
+      font-weight: 700;
+      color: var(--orange-vif);
+      font-size: 13px;
+    }
+
+    .date-post {
+      color: var(--texte-secondaire);
+      font-size: 11px;
+    }
+
+    .texte-post {
+      margin: 0;
+      font-size: 14px;
+      line-height: 1.45;
+      color: var(--bleu-fonce);
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .mur-vide {
+      text-align: center;
+      color: var(--texte-secondaire);
+      font-size: 13px;
+      padding: 14px;
+      background-color: var(--fond-page);
+      border-radius: 10px;
+      border: 1px dashed var(--bordure);
     }
 
     #message {
@@ -217,6 +283,7 @@
       font-size: 13px;
       line-height: 1.45;
       color: var(--bleu-fonce);
+      text-align: left;
     }
 
     .panneau-regles h2 {
@@ -258,7 +325,7 @@
       <p class="sous-titre">Connecte-toi ou rejoins la communauté Nexora</p>
 
       <label for="pseudo">Pseudo (pour l'inscription)</label>
-      <input type="text" id="pseudo" placeholder="Ex : Olame" />
+      <input type="text" id="pseudo" placeholder="Ex : Olamide19" />
 
       <label for="email">Adresse e-mail</label>
       <input type="email" id="email" placeholder="exemple@domaine.com" />
@@ -270,16 +337,27 @@
       <button id="btn-inscription" class="secondaire">Créer un nouveau compte</button>
     </div>
 
-    <!-- Espace membre (visible une fois connecté) -->
+    <!-- Espace membre + mur de publications -->
     <div id="zone-membre" class="espace-membre">
       <p class="sous-titre">Ton espace membre</p>
       <div id="affichage-pseudo" class="badge-pseudo">Chargement du profil...</div>
       <div id="affichage-email" class="infos-compte"></div>
 
-      <div class="bloc-pseudo">
+      <div class="bloc-carte">
         <label for="nouveau-pseudo">Définir ou modifier mon pseudo</label>
         <input type="text" id="nouveau-pseudo" placeholder="Nouveau pseudo" />
         <button id="btn-sauver-pseudo" class="secondaire">Enregistrer mon pseudo</button>
+      </div>
+
+      <div class="bloc-carte">
+        <label for="texte-post">Publier sur le mur de Nexora</label>
+        <textarea id="texte-post" maxlength="500" placeholder="Partage une nouvelle, une idée ou un message avec la communauté..."></textarea>
+        <button id="btn-publier-post">Publier</button>
+      </div>
+
+      <h2 class="titre-section">Fil de la communauté</h2>
+      <div id="liste-posts" class="liste-posts">
+        <div class="mur-vide">Chargement des publications...</div>
       </div>
 
       <button id="btn-deconnexion" class="deconnexion">Se déconnecter</button>
@@ -314,7 +392,14 @@
       getFirestore,
       doc,
       setDoc,
-      getDoc
+      getDoc,
+      collection,
+      addDoc,
+      getDocs,
+      query,
+      orderBy,
+      limit,
+      serverTimestamp
     } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
 
     const firebaseConfig = {
@@ -335,14 +420,19 @@
     const affichagePseudo = document.getElementById("affichage-pseudo");
     const affichageEmail = document.getElementById("affichage-email");
     const champNouveauPseudo = document.getElementById("nouveau-pseudo");
+    const champTextePost = document.getElementById("texte-post");
+    const conteneurPosts = document.getElementById("liste-posts");
     const zoneMessage = document.getElementById("message");
 
     const btnInscription = document.getElementById("btn-inscription");
     const btnConnexion = document.getElementById("btn-connexion");
     const btnSauverPseudo = document.getElementById("btn-sauver-pseudo");
+    const btnPublierPost = document.getElementById("btn-publier-post");
     const btnDeconnexion = document.getElementById("btn-deconnexion");
     const btnToggleRegles = document.getElementById("btn-toggle-regles");
     const panneauRegles = document.getElementById("panneau-regles");
+
+    let pseudoActuel = "";
 
     btnToggleRegles.addEventListener("click", () => {
       const estVisible = panneauRegles.style.display === "block";
@@ -367,17 +457,32 @@
       }
     }
 
+    function formaterDate(timestamp) {
+      if (!timestamp || typeof timestamp.toDate !== "function") {
+        return "À l'instant";
+      }
+      const date = timestamp.toDate();
+      return date.toLocaleString("fr-FR", {
+        day: "2-digit",
+        month: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit"
+      });
+    }
+
     async function chargerProfil(utilisateur) {
       affichagePseudo.textContent = "Chargement du profil...";
       affichageEmail.textContent = utilisateur.email || "";
+      pseudoActuel = "";
 
       try {
         const refDoc = doc(db, "users", utilisateur.uid);
         const snap = await getDoc(refDoc);
 
         if (snap.exists() && snap.data().pseudo) {
-          affichagePseudo.textContent = "Bonjour, " + snap.data().pseudo + " !";
-          champNouveauPseudo.value = snap.data().pseudo;
+          pseudoActuel = snap.data().pseudo;
+          affichagePseudo.textContent = "Bonjour, " + pseudoActuel + " !";
+          champNouveauPseudo.value = pseudoActuel;
         } else {
           affichagePseudo.textContent = "Bienvenue sur Nexora !";
           champNouveauPseudo.value = "";
@@ -387,16 +492,68 @@
       }
     }
 
+    async function chargerPublications() {
+      conteneurPosts.innerHTML = '<div class="mur-vide">Chargement des publications...</div>';
+
+      try {
+        const requetePosts = query(
+          collection(db, "posts"),
+          orderBy("creeLe", "desc"),
+          limit(30)
+        );
+        const instantane = await getDocs(requetePosts);
+
+        if (instantane.empty) {
+          conteneurPosts.innerHTML = '<div class="mur-vide">Aucune publication pour le moment. Soyez le premier à écrire !</div>';
+          return;
+        }
+
+        conteneurPosts.innerHTML = "";
+
+        instantane.forEach((docPost) => {
+          const donnees = docPost.data();
+
+          const carte = document.createElement("div");
+          carte.className = "carte-post";
+
+          const entete = document.createElement("div");
+          entete.className = "entete-post";
+
+          const auteur = document.createElement("span");
+          auteur.className = "auteur-post";
+          auteur.textContent = donnees.pseudo || "Membre Nexora";
+
+          const dateSpan = document.createElement("span");
+          dateSpan.className = "date-post";
+          dateSpan.textContent = formaterDate(donnees.creeLe);
+
+          const texte = document.createElement("p");
+          texte.className = "texte-post";
+          texte.textContent = donnees.contenu || "";
+
+          entete.appendChild(auteur);
+          entete.appendChild(dateSpan);
+          carte.appendChild(entete);
+          carte.appendChild(texte);
+          conteneurPosts.appendChild(carte);
+        });
+      } catch (erreur) {
+        conteneurPosts.innerHTML = '<div class="mur-vide">Impossible de charger les publications pour le moment.</div>';
+      }
+    }
+
     onAuthStateChanged(auth, async (utilisateur) => {
       if (utilisateur) {
         zoneInvite.style.display = "none";
         zoneMembre.style.display = "block";
         await chargerProfil(utilisateur);
+        await chargerPublications();
       } else {
         zoneMembre.style.display = "none";
         zoneInvite.style.display = "block";
         affichagePseudo.textContent = "";
         affichageEmail.textContent = "";
+        conteneurPosts.innerHTML = "";
       }
     });
 
@@ -477,12 +634,135 @@
           { merge: true }
         );
 
-        affichagePseudo.textContent = "Bonjour, " + pseudoCorrige + " !";
+        pseudoActuel = pseudoCorrige;
+        affichagePseudo.textContent = "Bonjour, " + pseudoActuel + " !";
         zoneMessage.style.color = "#1B7A3E";
         zoneMessage.textContent = "Pseudo mis à jour !";
       } catch (erreur) {
         zoneMessage.style.color = "#C62828";
         zoneMessage.textContent = "Impossible d'enregistrer le pseudo.";
+      }
+    });
+
+    btnPublierPost.addEventListener("click", async () => {
+      const utilisateur = auth.currentUser;
+      const contenu = champTextePost.value.trim();
+
+      if (!utilisateur) return;
+
+      if (!contenu) {
+        zoneMessage.style.color = "#C62828";
+        zoneMessage.textContent = "Écris un message avant de publier.";
+        return;
+      }
+
+      const nomAuteur = pseudoActuel || utilisateur.email || "Membre Nexora";
+
+      try {
+        zoneMessage.style.color = "#0F294A";
+        zoneMessage.textContent = "Publication en cours...";
+
+        await setDoc(doc(db, "users", utilisateur.uid), {
+          pseudo: pseudo,
+          email: email
+        });
+
+        zoneMessage.style.color = "#1B7A3E";
+        zoneMessage.textContent = "Compte créé avec succès !";
+      } catch (erreur) {
+        zoneMessage.style.color = "#C62828";
+        zoneMessage.textContent = "Erreur : " + traduireErreur(erreur.code);
+      }
+    });
+
+    btnConnexion.addEventListener("click", async () => {
+      const email = document.getElementById("email").value.trim();
+      const mdp = document.getElementById("motdepasse").value;
+
+      if (!email || !mdp) {
+        zoneMessage.style.color = "#C62828";
+        zoneMessage.textContent = "Saisis ton e-mail et ton mot de passe.";
+        return;
+      }
+
+      try {
+        zoneMessage.style.color = "#0F294A";
+        zoneMessage.textContent = "Connexion en cours...";
+
+        await signInWithEmailAndPassword(auth, email, mdp);
+
+        zoneMessage.style.color = "#1B7A3E";
+        zoneMessage.textContent = "Connexion réussie !";
+      } catch (erreur) {
+        zoneMessage.style.color = "#C62828";
+        zoneMessage.textContent = "Erreur : " + traduireErreur(erreur.code);
+      }
+    });
+
+    btnSauverPseudo.addEventListener("click", async () => {
+      const utilisateur = auth.currentUser;
+      const pseudoCorrige = champNouveauPseudo.value.trim();
+
+      if (!utilisateur) return;
+
+      if (!pseudoCorrige) {
+        zoneMessage.style.color = "#C62828";
+        zoneMessage.textContent = "Saisis un pseudo avant d'enregistrer.";
+        return;
+      }
+
+      try {
+        zoneMessage.style.color = "#0F294A";
+        zoneMessage.textContent = "Enregistrement du pseudo...";
+
+        await setDoc(
+          doc(db, "users", utilisateur.uid),
+          { pseudo: pseudoCorrige, email: utilisateur.email },
+          { merge: true }
+        );
+
+        pseudoActuel = pseudoCorrige;
+        affichagePseudo.textContent = "Bonjour, " + pseudoActuel + " !";
+        zoneMessage.style.color = "#1B7A3E";
+        zoneMessage.textContent = "Pseudo mis à jour !";
+      } catch (erreur) {
+        zoneMessage.style.color = "#C62828";
+        zoneMessage.textContent = "Impossible d'enregistrer le pseudo.";
+      }
+    });
+
+    btnPublierPost.addEventListener("click", async () => {
+      const utilisateur = auth.currentUser;
+      const contenu = champTextePost.value.trim();
+
+      if (!utilisateur) return;
+
+      if (!contenu) {
+        zoneMessage.style.color = "#C62828";
+        zoneMessage.textContent = "Écris un message avant de publier.";
+        return;
+      }
+
+      const nomAuteur = pseudoActuel || utilisateur.email || "Membre Nexora";
+
+      try {
+        zoneMessage.style.color = "#0F294A";
+        zoneMessage.textContent = "Publication en cours...";
+
+        await addDoc(collection(db, "posts"), {
+          contenu: contenu,
+          pseudo: nomAuteur,
+          auteurId: utilisateur.uid,
+          creeLe: serverTimestamp()
+        });
+
+        champTextePost.value = "";
+        zoneMessage.style.color = "#1B7A3E";
+        zoneMessage.textContent = "Publication ajoutée au mur !";
+        await chargerPublications();
+      } catch (erreur) {
+        zoneMessage.style.color = "#C62828";
+        zoneMessage.textContent = "Erreur lors de la publication.";
       }
     });
 

@@ -41,7 +41,7 @@
       border: 1px solid var(--bordure);
       border-top: 5px solid var(--orange-vif);
       width: 100%;
-      max-width: 480px;
+      max-width: 500px;
     }
 
     .marque {
@@ -130,7 +130,7 @@
     }
 
     textarea {
-      min-height: 82px;
+      min-height: 78px;
       resize: vertical;
     }
 
@@ -173,8 +173,8 @@
 
     button.btn-petit {
       width: auto;
-      padding: 7px 12px;
-      font-size: 13px;
+      padding: 7px 11px;
+      font-size: 12px;
       margin-bottom: 0;
       flex-shrink: 0;
     }
@@ -188,8 +188,7 @@
     button.btn-suivi:hover {
       background-color: #D6EBFA;
     }
-
-    button.deconnexion {
+        button.deconnexion {
       background-color: #EAF3FC;
       color: var(--bleu-fonce);
       border: 1px solid rgba(56, 189, 248, 0.5);
@@ -241,7 +240,7 @@
     .stats-ligne {
       display: flex;
       justify-content: center;
-      gap: 10px;
+      gap: 8px;
       margin-bottom: 14px;
       flex-wrap: wrap;
     }
@@ -250,7 +249,7 @@
       background-color: var(--fond-page);
       border: 1px solid var(--bordure);
       border-radius: 999px;
-      padding: 5px 12px;
+      padding: 5px 11px;
       font-size: 12px;
       font-weight: 600;
       color: var(--bleu-fonce);
@@ -283,10 +282,18 @@
       font-size: 14px;
     }
 
+    .actions-membre {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
     .carte-membre,
     .carte-notif,
     .carte-post,
-    .carte-groupe {
+    .carte-groupe,
+    .carte-conv {
       background-color: var(--surface);
       border: 1px solid var(--bordure);
       border-radius: 10px;
@@ -296,7 +303,8 @@
     }
 
     .carte-membre,
-    .carte-groupe {
+    .carte-groupe,
+    .carte-conv {
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -311,6 +319,16 @@
       border-left: 3px solid var(--bleu-fonce);
     }
 
+    .carte-conv {
+      border-left: 3px solid var(--bleu-ciel);
+      cursor: pointer;
+    }
+
+    .carte-conv.active {
+      background-color: #F0F9FF;
+      border-color: var(--bleu-ciel);
+    }
+
     .nom-membre {
       font-weight: 700;
       font-size: 14px;
@@ -321,6 +339,73 @@
       font-size: 12px;
       color: var(--texte-secondaire);
       margin-top: 2px;
+      word-break: break-word;
+    }
+
+    .fenetre-chat {
+      margin-top: 10px;
+      padding: 10px;
+      background-color: var(--surface);
+      border: 1px solid var(--bordure);
+      border-radius: 10px;
+    }
+
+    .entete-chat {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--bordure);
+      margin-bottom: 8px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .fil-messages {
+      max-height: 210px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .bulle-msg {
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 13px;
+      line-height: 1.4;
+      background-color: var(--fond-page);
+      border: 1px solid var(--bordure);
+    }
+
+    .bulle-msg.moi {
+      background-color: rgba(255, 107, 26, 0.12);
+      border-color: rgba(255, 107, 26, 0.35);
+    }
+
+    .meta-msg {
+      font-size: 11px;
+      color: var(--texte-secondaire);
+      margin-bottom: 2px;
+      font-weight: 600;
+    }
+
+    .cadre-video {
+      margin-top: 8px;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1px solid var(--bordure);
+      background-color: #0F294A;
+    }
+
+    .cadre-video iframe,
+    .cadre-video video {
+      display: block;
+      width: 100%;
+      max-height: 240px;
+      border: 0;
     }
 
     .carte-notif {
@@ -435,8 +520,8 @@
       margin-bottom: 0;
     }
   </style>
-  </head>
-  <body>
+</head>
+<body>
 
   <div class="boite">
     <div class="marque">
@@ -501,6 +586,31 @@
         </div>
       </div>
 
+      <!-- Messages privés et conversations -->
+      <h2 class="titre-section">
+        <span>Messages privés</span>
+        <span id="badge-convs" class="compteur-badge neutre">0</span>
+      </h2>
+      <div class="bloc-carte">
+        <div class="sous-membre" style="margin-bottom: 6px;">Conversations actives</div>
+        <div id="liste-conversations">
+          <div class="mur-vide">Aucune conversation pour le moment. Cliquez sur « Message » à côté d'un membre.</div>
+        </div>
+
+        <div id="fenetre-chat" class="fenetre-chat" style="display: none;">
+          <div class="entete-chat">
+            <span id="titre-chat">Discussion</span>
+            <button type="button" id="btn-fermer-chat" class="btn-petit btn-suivi">Fermer</button>
+          </div>
+          <div id="fil-messages" class="fil-messages"></div>
+          <label for="texte-msg-prive">Nouveau message privé</label>
+          <input type="text" id="texte-msg-prive" maxlength="500" placeholder="Écris ton message privé..." />
+          <label for="video-msg-prive">Lien vidéo optionnel (YouTube ou .mp4)</label>
+          <input type="url" id="video-msg-prive" placeholder="https://..." />
+          <button type="button" id="btn-envoyer-msg">Envoyer le message</button>
+        </div>
+      </div>
+
       <!-- Groupes -->
       <h2 class="titre-section">
         <span>Groupes Nexora</span>
@@ -534,10 +644,13 @@
         </div>
       </div>
 
-      <!-- Mur de publications -->
+      <!-- Mur de publications & vidéos -->
       <div class="bloc-carte">
         <label for="texte-post">Publier sur Nexora</label>
         <textarea id="texte-post" maxlength="500" placeholder="Partage une nouvelle, une idée ou un message avec la communauté..."></textarea>
+
+        <label for="video-post">Lien vidéo optionnel (YouTube ou fichier .mp4 / .webm)</label>
+        <input type="url" id="video-post" placeholder="https://youtu.be/... ou https://.../video.mp4" />
 
         <label for="cible-post">Destination de la publication</label>
         <select id="cible-post">
@@ -553,6 +666,7 @@
         <select id="filtre-fil" style="margin-bottom: 0;">
           <option value="TOUS">Toutes les publications</option>
           <option value="GENERAL">Mur général uniquement</option>
+          <option value="VIDEOS">Publications avec vidéo</option>
         </select>
       </div>
       <div id="liste-posts">
@@ -570,14 +684,14 @@
       <h2>Règles de la communauté Nexora</h2>
       <ul>
         <li><strong>Respect et bienveillance :</strong> échangez avec courtoisie. Harcèlement, insultes, menaces et discriminations sont interdits.</li>
-        <li><strong>Contenus sains :</strong> partagez des publications adaptées. Sont interdits les contenus violents, sexuellement explicites, haineux, illégaux ou le spam.</li>
+        <li><strong>Contenus sains :</strong> partagez des publications et vidéos adaptées. Sont interdits les contenus violents, sexuellement explicites, haineux, illégaux ou le spam.</li>
         <li><strong>Authenticité et vie privée :</strong> n'usurpez pas l'identité d'autrui et ne publiez pas d'informations personnelles sensibles sans accord.</li>
         <li><strong>Sécurité du compte :</strong> protégez votre mot de passe et signalez tout abus ou comportement suspect.</li>
         <li><strong>Modération :</strong> tout contenu ou compte ne respectant pas ces règles pourra être masqué, suspendu ou supprimé.</li>
       </ul>
     </div>
   </div>
-      <script type="module">
+    <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
     import {
       getAuth,
@@ -629,6 +743,13 @@
     const champRecherche = document.getElementById("champ-recherche");
     const conteneurRecherche = document.getElementById("resultats-recherche");
     const badgeMembres = document.getElementById("badge-membres");
+    const badgeConvs = document.getElementById("badge-convs");
+    const conteneurConvs = document.getElementById("liste-conversations");
+    const fenetreChat = document.getElementById("fenetre-chat");
+    const titreChat = document.getElementById("titre-chat");
+    const filMessages = document.getElementById("fil-messages");
+    const champMsgPrive = document.getElementById("texte-msg-prive");
+    const champVideoMsgPrive = document.getElementById("video-msg-prive");
     const champNomGroupe = document.getElementById("nom-groupe");
     const champDescGroupe = document.getElementById("desc-groupe");
     const conteneurGroupes = document.getElementById("liste-groupes");
@@ -636,6 +757,7 @@
     const badgeNotifs = document.getElementById("badge-notifs");
     const conteneurNotifs = document.getElementById("liste-notifs");
     const champTextePost = document.getElementById("texte-post");
+    const champVideoPost = document.getElementById("video-post");
     const selectCiblePost = document.getElementById("cible-post");
     const selectFiltreFil = document.getElementById("filtre-fil");
     const conteneurPosts = document.getElementById("liste-posts");
@@ -645,6 +767,8 @@
     const btnConnexion = document.getElementById("btn-connexion");
     const btnSauverPseudo = document.getElementById("btn-sauver-pseudo");
     const btnRechercher = document.getElementById("btn-rechercher");
+    const btnFermerChat = document.getElementById("btn-fermer-chat");
+    const btnEnvoyerMsg = document.getElementById("btn-envoyer-msg");
     const btnCreerGroupe = document.getElementById("btn-creer-groupe");
     const btnToutLu = document.getElementById("btn-tout-lu");
     const btnPublierPost = document.getElementById("btn-publier-post");
@@ -655,6 +779,7 @@
     let pseudoActuel = "";
     let abonnementsIds = new Set();
     let groupesCaches = [];
+    let conversationActive = null;
 
     btnToggleRegles.addEventListener("click", () => {
       const estVisible = panneauRegles.style.display === "block";
@@ -695,6 +820,64 @@
         hour: "2-digit",
         minute: "2-digit"
       });
+    }
+
+    function extraireYoutubeId(urlStr) {
+      try {
+        const u = new URL(urlStr);
+        if (u.hostname.includes("youtu.be")) {
+          return u.pathname.replace("/", "").trim();
+        }
+        if (u.hostname.includes("youtube.com")) {
+          if (u.searchParams.get("v")) return u.searchParams.get("v").trim();
+          const parts = u.pathname.split("/").filter(Boolean);
+          if (parts[0] === "embed" || parts[0] === "shorts") return parts[1] || "";
+        }
+      } catch (e) {
+        return "";
+      }
+      return "";
+    }
+
+    function creerLecteurVideo(urlStr) {
+      if (!urlStr) return null;
+      const propre = urlStr.trim();
+      if (!/^https?:\/\//i.test(propre)) return null;
+
+      const cadre = document.createElement("div");
+      cadre.className = "cadre-video";
+
+      const ytId = extraireYoutubeId(propre);
+      if (ytId) {
+        const iframe = document.createElement("iframe");
+        iframe.src = "https://www.youtube.com/embed/" + encodeURIComponent(ytId);
+        iframe.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture";
+        iframe.allowFullscreen = true;
+        cadre.appendChild(iframe);
+        return cadre;
+      }
+
+      if (/\.(mp4|webm|ogg)(\?.*)?$/i.test(propre)) {
+        const video = document.createElement("video");
+        video.src = propre;
+        video.controls = true;
+        video.preload = "metadata";
+        cadre.appendChild(video);
+        return cadre;
+      }
+
+      const lien = document.createElement("a");
+      lien.href = propre;
+      lien.target = "_blank";
+      lien.rel = "noopener noreferrer";
+      lien.textContent = "Voir la vidéo : " + propre;
+      lien.style.cssText = "display:block;padding:8px 10px;color:#38BDF8;font-size:12px;word-break:break-all;";
+      cadre.appendChild(lien);
+      return cadre;
+    }
+
+    function construireConvId(uid1, uid2) {
+      return [uid1, uid2].sort().join("_");
     }
 
     async function chargerProfil(utilisateur) {
@@ -792,6 +975,175 @@
       }
     }
 
+    async function ouvrirConversation(cibleUid, ciblePseudo, convIdExistante = null) {
+      const utilisateur = auth.currentUser;
+      if (!utilisateur || utilisateur.uid === cibleUid) return;
+
+      const convId = convIdExistante || construireConvId(utilisateur.uid, cibleUid);
+      const monPseudo = pseudoActuel || utilisateur.email || "Membre Nexora";
+
+      try {
+        const refConv = doc(db, "conversations", convId);
+        const snapConv = await getDoc(refConv);
+
+        if (!snapConv.exists()) {
+          await setDoc(refConv, {
+            participants: [utilisateur.uid, cibleUid],
+            participantsPseudos: {
+              [utilisateur.uid]: monPseudo,
+              [cibleUid]: ciblePseudo
+            },
+            dernierMessage: "",
+            dernierEnvoyeurId: "",
+            misAJourLe: serverTimestamp()
+          });
+        }
+
+        conversationActive = {
+          convId: convId,
+          cibleUid: cibleUid,
+          ciblePseudo: ciblePseudo
+        };
+
+        fenetreChat.style.display = "block";
+        titreChat.textContent = "Discussion avec " + ciblePseudo;
+        await chargerMessagesConversation(convId);
+        await chargerConversations(utilisateur.uid);
+      } catch (erreur) {
+        afficherMessage("Impossible d'ouvrir la conversation.", "#C62828");
+      }
+    }
+
+    async function chargerMessagesConversation(convId) {
+      const utilisateur = auth.currentUser;
+      if (!utilisateur) return;
+
+      filMessages.innerHTML = '<div class="mur-vide">Chargement des messages...</div>';
+
+      try {
+        const snapMsgs = await getDocs(
+          query(
+            collection(db, "conversations", convId, "messages"),
+            orderBy("creeLe", "asc"),
+            limit(50)
+          )
+        );
+
+        if (snapMsgs.empty) {
+          filMessages.innerHTML = '<div class="mur-vide">Aucun message encore. Dites bonjour !</div>';
+          return;
+        }
+
+        filMessages.innerHTML = "";
+        snapMsgs.forEach((docMsg) => {
+          const m = docMsg.data();
+          const estMoi = m.expediteurId === utilisateur.uid;
+
+          const bulle = document.createElement("div");
+          bulle.className = estMoi ? "bulle-msg moi" : "bulle-msg";
+
+          const meta = document.createElement("div");
+          meta.className = "meta-msg";
+          meta.textContent = (m.expediteurPseudo || "Membre") + " • " + formaterDate(m.creeLe);
+
+          const texte = document.createElement("div");
+          texte.textContent = m.texte || "";
+
+          bulle.appendChild(meta);
+          bulle.appendChild(texte);
+
+          const lecteur = creerLecteurVideo(m.videoUrl);
+          if (lecteur) bulle.appendChild(lecteur);
+
+          filMessages.appendChild(bulle);
+        });
+
+        filMessages.scrollTop = filMessages.scrollHeight;
+      } catch (erreur) {
+        filMessages.innerHTML = '<div class="mur-vide">Impossible de charger les messages.</div>';
+      }
+    }
+
+    async function chargerConversations(uidCourant) {
+      conteneurConvs.innerHTML = '<div class="mur-vide">Chargement des conversations...</div>';
+
+      try {
+        const snapConvs = await getDocs(
+          query(
+            collection(db, "conversations"),
+            where("participants", "array-contains", uidCourant),
+            limit(20)
+          )
+        );
+
+        const items = [];
+        snapConvs.forEach((d) => {
+          const data = d.data();
+          const pseudos = data.participantsPseudos || {};
+          const autreUid = (data.participants || []).find((p) => p !== uidCourant) || "";
+          const autrePseudo = pseudos[autreUid] || "Membre Nexora";
+          items.push({
+            id: d.id,
+            autreUid,
+            autrePseudo,
+            dernierMessage: data.dernierMessage || "Conversation ouverte",
+            misAJourLe: data.misAJourLe
+          });
+        });
+
+        items.sort((a, b) => {
+          const ta = a.misAJourLe && typeof a.misAJourLe.toMillis === "function" ? a.misAJourLe.toMillis() : 0;
+          const tb = b.misAJourLe && typeof b.misAJourLe.toMillis === "function" ? b.misAJourLe.toMillis() : 0;
+          return tb - ta;
+        });
+
+        badgeConvs.textContent = String(items.length);
+
+        if (items.length === 0) {
+          conteneurConvs.innerHTML = '<div class="mur-vide">Aucune conversation pour le moment. Cliquez sur « Message » à côté d\'un membre.</div>';
+          return;
+        }
+
+        conteneurConvs.innerHTML = "";
+        items.forEach((c) => {
+          const estActive = conversationActive && conversationActive.convId === c.id;
+          const carte = document.createElement("div");
+          carte.className = estActive ? "carte-conv active" : "carte-conv";
+
+          const infos = document.createElement("div");
+          const nom = document.createElement("div");
+          nom.className = "nom-membre";
+          nom.textContent = c.autrePseudo;
+
+          const apercu = document.createElement("div");
+          apercu.className = "sous-membre";
+          apercu.textContent = c.dernierMessage;
+
+          infos.appendChild(nom);
+          infos.appendChild(apercu);
+
+          const btnOuvrir = document.createElement("button");
+          btnOuvrir.type = "button";
+          btnOuvrir.className = "btn-petit btn-suivi";
+          btnOuvrir.textContent = "Ouvrir";
+          btnOuvrir.addEventListener("click", (ev) => {
+            ev.stopPropagation();
+            ouvrirConversation(c.autreUid, c.autrePseudo, c.id);
+          });
+
+          carte.addEventListener("click", () => {
+            ouvrirConversation(c.autreUid, c.autrePseudo, c.id);
+          });
+
+          carte.appendChild(infos);
+          carte.appendChild(btnOuvrir);
+          conteneurConvs.appendChild(carte);
+        });
+      } catch (erreur) {
+        conteneurConvs.innerHTML = '<div class="mur-vide">Impossible de charger les conversations.</div>';
+      }
+    }
+
     async function rechercherMembres(uidCourant) {
       const filtre = champRecherche.value.trim().toLowerCase();
       conteneurRecherche.innerHTML = '<div class="mur-vide">Recherche en cours...</div>';
@@ -841,14 +1193,26 @@
           infos.appendChild(nom);
           infos.appendChild(statut);
 
-          const bouton = document.createElement("button");
-          bouton.type = "button";
-          bouton.className = estSuivi ? "btn-petit btn-suivi" : "btn-petit";
-          bouton.textContent = estSuivi ? "Suivi" : "S'abonner";
-          bouton.addEventListener("click", () => basculerAbonnement(membre.uid, membre.pseudo));
+          const actions = document.createElement("div");
+          actions.className = "actions-membre";
+
+          const btnMsg = document.createElement("button");
+          btnMsg.type = "button";
+          btnMsg.className = "btn-petit btn-suivi";
+          btnMsg.textContent = "Message";
+          btnMsg.addEventListener("click", () => ouvrirConversation(membre.uid, membre.pseudo));
+
+          const btnAbo = document.createElement("button");
+          btnAbo.type = "button";
+          btnAbo.className = estSuivi ? "btn-petit btn-suivi" : "btn-petit";
+          btnAbo.textContent = estSuivi ? "Suivi" : "S'abonner";
+          btnAbo.addEventListener("click", () => basculerAbonnement(membre.uid, membre.pseudo));
+
+          actions.appendChild(btnMsg);
+          actions.appendChild(btnAbo);
 
           carte.appendChild(infos);
-          carte.appendChild(bouton);
+          carte.appendChild(actions);
           conteneurRecherche.appendChild(carte);
         });
       } catch (erreur) {
@@ -856,14 +1220,15 @@
       }
     }
 
-    function mettreAJourSelecteursGroupes(groupes, uidCourant) {
+        function mettreAJourSelecteursGroupes(groupes, uidCourant) {
       const ciblePrecedente = selectCiblePost.value;
       const filtrePrecedent = selectFiltreFil.value;
 
       selectCiblePost.innerHTML = '<option value="">Mur général de Nexora</option>';
       selectFiltreFil.innerHTML =
         '<option value="TOUS">Toutes les publications</option>' +
-        '<option value="GENERAL">Mur général uniquement</option>';
+        '<option value="GENERAL">Mur général uniquement</option>' +
+        '<option value="VIDEOS">Publications avec vidéo</option>';
 
       groupes.forEach((g) => {
         const membres = Array.isArray(g.membres) ? g.membres : [];
@@ -1023,7 +1388,7 @@
           query(
             collection(db, "notifications"),
             where("destinataireId", "==", uid),
-            limit(20)
+            limit(25)
           )
         );
 
@@ -1066,13 +1431,20 @@
           carte.appendChild(texte);
           carte.appendChild(dateSpan);
 
-          if (!notif.lu) {
-            carte.style.cursor = "pointer";
-            carte.addEventListener("click", async () => {
+          carte.style.cursor = "pointer";
+          carte.addEventListener("click", async () => {
+            if (!notif.lu) {
               await updateDoc(doc(db, "notifications", notif.id), { lu: true });
               await chargerNotifications(uid);
-            });
-          }
+            }
+            if (notif.type === "message" && notif.emetteurId) {
+              await ouvrirConversation(
+                notif.emetteurId,
+                notif.emetteurPseudo || "Membre Nexora",
+                notif.convId || null
+              );
+            }
+          });
 
           conteneurNotifs.appendChild(carte);
         });
@@ -1097,9 +1469,16 @@
         instantane.forEach((docPost) => {
           const donnees = docPost.data();
           const groupeIdPost = donnees.groupeId || "";
+          const aVideo = Boolean(donnees.videoUrl && donnees.videoUrl.trim());
 
           if (filtreChoisi === "GENERAL" && groupeIdPost) return;
-          if (filtreChoisi !== "TOUS" && filtreChoisi !== "GENERAL" && groupeIdPost !== filtreChoisi) {
+          if (filtreChoisi === "VIDEOS" && !aVideo) return;
+          if (
+            filtreChoisi !== "TOUS" &&
+            filtreChoisi !== "GENERAL" &&
+            filtreChoisi !== "VIDEOS" &&
+            groupeIdPost !== filtreChoisi
+          ) {
             return;
           }
           postsFiltres.push(donnees);
@@ -1143,6 +1522,10 @@
           texte.textContent = donnees.contenu || "";
 
           carte.appendChild(texte);
+
+          const lecteur = creerLecteurVideo(donnees.videoUrl);
+          if (lecteur) carte.appendChild(lecteur);
+
           conteneurPosts.appendChild(carte);
         });
       } catch (erreur) {
@@ -1157,16 +1540,20 @@
         await chargerProfil(utilisateur);
         await chargerStatsAbonnements(utilisateur.uid);
         await rechercherMembres(utilisateur.uid);
+        await chargerConversations(utilisateur.uid);
         await chargerGroupes(utilisateur.uid);
         await chargerNotifications(utilisateur.uid);
         await chargerPublications();
       } else {
+        conversationActive = null;
+        fenetreChat.style.display = "none";
         zoneMembre.style.display = "none";
         zoneInvite.style.display = "block";
         affichagePseudo.textContent = "";
         affichageEmail.textContent = "";
         conteneurPosts.innerHTML = "";
         conteneurRecherche.innerHTML = "";
+        conteneurConvs.innerHTML = "";
         conteneurGroupes.innerHTML = "";
         conteneurNotifs.innerHTML = "";
       }
@@ -1265,6 +1652,68 @@
       }
     });
 
+    btnFermerChat.addEventListener("click", async () => {
+      conversationActive = null;
+      fenetreChat.style.display = "none";
+      const utilisateur = auth.currentUser;
+      if (utilisateur) await chargerConversations(utilisateur.uid);
+    });
+
+    btnEnvoyerMsg.addEventListener("click", async () => {
+      const utilisateur = auth.currentUser;
+      if (!utilisateur || !conversationActive) return;
+
+      const texteMsg = champMsgPrive.value.trim();
+      const videoMsg = champVideoMsgPrive.value.trim();
+
+      if (!texteMsg) {
+        afficherMessage("Écris un message avant d'envoyer.", "#C62828");
+        return;
+      }
+
+      const nomExpediteur = pseudoActuel || utilisateur.email || "Membre Nexora";
+
+      try {
+        afficherMessage("Envoi du message...", "#0F294A");
+
+        await addDoc(
+          collection(db, "conversations", conversationActive.convId, "messages"),
+          {
+            expediteurId: utilisateur.uid,
+            expediteurPseudo: nomExpediteur,
+            texte: texteMsg,
+            videoUrl: videoMsg,
+            creeLe: serverTimestamp()
+          }
+        );
+
+        await updateDoc(doc(db, "conversations", conversationActive.convId), {
+          dernierMessage: texteMsg,
+          dernierEnvoyeurId: utilisateur.uid,
+          misAJourLe: serverTimestamp()
+        });
+
+        await addDoc(collection(db, "notifications"), {
+          destinataireId: conversationActive.cibleUid,
+          emetteurId: utilisateur.uid,
+          emetteurPseudo: nomExpediteur,
+          type: "message",
+          convId: conversationActive.convId,
+          message: nomExpediteur + " vous a envoyé un message privé.",
+          lu: false,
+          creeLe: serverTimestamp()
+        });
+
+        champMsgPrive.value = "";
+        champVideoMsgPrive.value = "";
+        afficherMessage("Message privé envoyé !", "#1B7A3E");
+        await chargerMessagesConversation(conversationActive.convId);
+        await chargerConversations(utilisateur.uid);
+      } catch (erreur) {
+        afficherMessage("Erreur lors de l'envoi du message.", "#C62828");
+      }
+    });
+
     btnCreerGroupe.addEventListener("click", async () => {
       const utilisateur = auth.currentUser;
       const nomGroupe = champNomGroupe.value.trim();
@@ -1333,6 +1782,7 @@
     btnPublierPost.addEventListener("click", async () => {
       const utilisateur = auth.currentUser;
       const contenu = champTextePost.value.trim();
+      const videoUrl = champVideoPost.value.trim();
       const groupeSelectionneId = selectCiblePost.value;
 
       if (!utilisateur) return;
@@ -1344,12 +1794,12 @@
 
       const nomAuteur = pseudoActuel || utilisateur.email || "Membre Nexora";
       const groupeObj = groupesCaches.find((g) => g.id === groupeSelectionneId);
-
       try {
         afficherMessage("Publication en cours...", "#0F294A");
 
         await addDoc(collection(db, "posts"), {
           contenu: contenu,
+          videoUrl: videoUrl,
           pseudo: nomAuteur,
           auteurId: utilisateur.uid,
           groupeId: groupeObj ? groupeObj.id : "",
@@ -1358,6 +1808,7 @@
         });
 
         champTextePost.value = "";
+        champVideoPost.value = "";
         afficherMessage("Publication ajoutée au mur !", "#1B7A3E");
         await chargerPublications();
       } catch (erreur) {
@@ -1377,3 +1828,5 @@
 
 </body>
 </html>
+
+  

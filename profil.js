@@ -88,13 +88,14 @@ export async function loadFollowLists(uid) {
 export async function loadUserPosts(uid) {
   try {
     const postsRef = collection(db, "posts");
-    const [byUid, byAuthorId] = await Promise.all([
+    const [byUid, byAuthorId, byAuthorIdEn] = await Promise.all([
       safeQuery(query(postsRef, where("uid", "==", uid))),
-      safeQuery(query(postsRef, where("auteurId", "==", uid)))
+      safeQuery(query(postsRef, where("auteurId", "==", uid))),
+      safeQuery(query(postsRef, where("authorId", "==", uid)))
     ]);
 
     const map = new Map();
-    [...byUid.docs, ...byAuthorId.docs].forEach((d) => {
+    [...byUid.docs, ...byAuthorId.docs, ...byAuthorIdEn.docs].forEach((d) => {
       map.set(d.id, { id: d.id, ...d.data() });
     });
 

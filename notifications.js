@@ -142,5 +142,5 @@ export function listenNotifications(uid, { onBadge, onToast, onList, sound = tru
 
 export async function markNotificationRead(notifId) {
   if (!notifId) return;
-  await updateDoc(doc(db, "notifications", notifId), { lu: true, read: true });
+  await updateDoc(doc(db, "notifications", notifId), { lu: true });
 }

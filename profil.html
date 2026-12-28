@@ -448,7 +448,10 @@ function renderPosts(posts) {
 }
 
 async function refreshProfile() {
- const profile = await loadUserProfile(viewedUid);
+ const profile = await loadUserProfile(viewedUid).catch(err => {
+  console.error("Erreur profil :", err);
+  return null;
+ });
  const isOwner = connectedUser && connectedUser.uid === viewedUid;
 
  toggleEditBtn.classList.toggle("hidden", !isOwner);
@@ -554,7 +557,24 @@ onAuthStateChanged(auth, async (user) => {
  }
  connectedUser = user;
  if (!viewedUid) viewedUid = user.uid;
- await refreshProfile();
+
+ const isOwner = connectedUser.uid === viewedUid;
+ toggleEditBtn.classList.toggle("hidden", !isOwner);
+
+ try {
+  await refreshProfile();
+ } catch (err) {
+  console.error("Erreur chargement profil :", err);
+  profileName.textContent = connectedUser.displayName || connectedUser.email || "Membre NEXORA";
+  avatarInitial.textContent = (profileName.textContent || "N").charAt(0).toUpperCase();
+  profileBio.textContent = "Impossible de charger toutes les données du profil.";
+  document.getElementById("postsList").innerHTML =
+   '<div class="empty">Erreur de chargement (vérifiez les règles Firestore).</div>';
+  document.getElementById("followersList").innerHTML =
+   '<div class="empty">Indisponible.</div>';
+  document.getElementById("followingList").innerHTML =
+   '<div class="empty">Indisponible.</div>';
+ }
 });
 </script>
 </body>

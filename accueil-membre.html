@@ -234,7 +234,7 @@ textarea:focus,input:focus{border-color:var(--sky)}
 <h2 class="section-title">Fil d'actualité</h2>
 
 <div id="feed">
- <div class="empty">Chargement des publications...</div>
+ <div class="empty">Chargement des posts...</div>
 </div>
 
 </main>
@@ -579,7 +579,7 @@ function renderPost(item){
 
    try{
 
-    await deleteDoc(doc(db,"publications",id));
+    await deleteDoc(doc(db,"posts",id));
 
    }catch(error){
 
@@ -598,11 +598,11 @@ function renderPost(item){
  const likeButton=card.querySelector(".like");
 
  const likeRef=doc(
-  db,"publications",id,"likes",currentUser.uid
+  db,"posts",id,"likes",currentUser.uid
  );
 
  const unsubscribeLikes=onSnapshot(
-  collection(db,"publications",id,"likes"),
+  collection(db,"posts",id,"likes"),
   snapshot=>{
 
    const liked=snapshot.docs.some(
@@ -658,7 +658,7 @@ function renderPost(item){
  const commentsArea=card.querySelector(".comments");
 
  const commentsQuery=query(
-  collection(db,"publications",id,"comments"),
+  collection(db,"posts",id,"comments"),
   orderBy("createdAt","asc")
  );
 
@@ -715,7 +715,7 @@ function renderPost(item){
   try{
 
    await addDoc(
-    collection(db,"publications",id,"comments"),
+    collection(db,"posts",id,"comments"),
     {
      uid:currentUser.uid,
      author:currentUser.displayName || currentUser.email,

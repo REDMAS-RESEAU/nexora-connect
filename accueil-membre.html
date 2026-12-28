@@ -207,8 +207,7 @@ textarea:focus,input:focus{border-color:var(--sky)}
  <div class="header-actions">
   <button id="notifBtn" type="button">🔔 <span id="notifBadge" class="hidden">0</span></button>
   <div id="notifPanel" class="hidden"></div>
-    <a href="profil.html" style="background:var(--sky);color:var(--dark);text-decoration:none;padding:9px 12px;border-radius:7px;font-weight:bold;font-size:13px">Profil</a>
-  
+  <a href="profil.html" style="background:var(--sky);color:var(--dark);text-decoration:none;padding:9px 12px;border-radius:7px;font-weight:bold;font-size:13px">Profil</a>
   <button id="logout" type="button">Déconnexion</button>
  </div>
 </header>
@@ -396,7 +395,7 @@ publishButton.onclick=async()=>{
 
  try{
 
-  const docRef=await addDoc(collection(db,"publications"),{
+  const docRef=await addDoc(collection(db,"posts"),{
 
    uid:currentUser.uid,
 
@@ -458,7 +457,7 @@ function startFeed(){
  if(unsubscribeFeed)unsubscribeFeed();
 
  const q=query(
-  collection(db,"publications"),
+  collection(db,"posts"),
   orderBy("createdAt","desc"),
   limit(50)
  );

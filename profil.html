@@ -421,18 +421,17 @@ function renderPosts(posts) {
   const article = document.createElement("article");
   article.className = "post-item";
 
-  const dateText = p.createdAt?.toDate
-   ? p.createdAt.toDate().toLocaleString("fr-FR")
-   : "À l'instant";
+  const ts = p.createdAt || p.creeLe;
+const dateText = ts?.toDate
+ ? ts.toDate().toLocaleString("fr-FR")
+ : "À l'instant";
 
   const dateEl = document.createElement("div");
   dateEl.className = "post-date";
   dateEl.textContent = dateText;
 
   const textEl = document.createElement("div");
-  textEl.className = "post-text";
-  textEl.textContent = p.text || "";
-
+  textEl.textContent = p.text || p.contenu || p.content || p.message || "";
   article.append(dateEl, textEl);
 
   if (isSafeHttpUrl(p.imageUrl)) {

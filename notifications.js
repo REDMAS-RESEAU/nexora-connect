@@ -17,18 +17,31 @@ function toMillis(ts) {
   return 0;
 }
 
+function normalizeNotif(docSnap) {
+  const d = docSnap.data() || {};
+  const isRead = typeof d.lu === "boolean" ? d.lu : Boolean(d.read);
+  return {
+    id: docSnap.id,
+    ...d,
+    read: isRead,
+    fromName: d.emetteurPseudo || d.fromName || "Membre",
+    preview: d.message || d.preview || "",
+    createdAt: d.creeLe || d.createdAt || null
+  };
+}
+
 export async function createNotification({ toUid, type, fromUid, fromName, targetId, preview }) {
   if (!toUid || toUid === fromUid) return;
 
   await addDoc(collection(db, "notifications"), {
     destinataireId: toUid,
-    type, // 'message' | 'comment' | 'post'
-    fromUid,
-    fromName: fromName || "Membre",
+    type: type || "post",
+    emetteurId: fromUid,
+    emetteurPseudo: fromName || "Membre",
     targetId: targetId || "",
-    preview: (preview || "").slice(0, 120),
-    read: false,
-    createdAt: serverTimestamp()
+    message: (preview || "").slice(0, 120),
+    lu: false,
+    creeLe: serverTimestamp()
   });
 }
 
@@ -45,7 +58,7 @@ export function listenNotifications(uid, { onBadge, onToast, onList }) {
     q,
     (snap) => {
       const items = snap.docs
-        .map((d) => ({ id: d.id, ...d.data() }))
+        .map(normalizeNotif)
         .sort((a, b) => toMillis(b.createdAt) - toMillis(a.createdAt));
 
       const unread = items.filter((n) => !n.read).length;
@@ -61,8 +74,8 @@ export function listenNotifications(uid, { onBadge, onToast, onList }) {
       snap.docChanges().forEach((ch) => {
         if (ch.type === "added" && !seenIds.has(ch.doc.id)) {
           seenIds.add(ch.doc.id);
-          const data = ch.doc.data();
-          if (!data.read) onToast?.(data);
+          const notif = normalizeNotif(ch.doc);
+          if (!notif.read) onToast?.(notif);
         }
       });
     },
@@ -74,5 +87,5 @@ export function listenNotifications(uid, { onBadge, onToast, onList }) {
 
 export async function markNotificationRead(notifId) {
   if (!notifId) return;
-  await updateDoc(doc(db, "notifications", notifId), { read: true });
+  await updateDoc(doc(db, "notifications", notifId), { lu: true, read: true });
 }

@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -28,9 +27,11 @@ header{
  top:0;
  z-index:10;
  box-shadow:0 2px 8px #0002;
+ gap:10px;
 }
 .logo{font-size:21px;font-weight:bold;color:var(--orange)}
 .logo span{color:var(--sky)}
+.header-actions{display:flex;align-items:center;gap:8px;position:relative}
 header button{
  background:var(--orange);
  color:white;
@@ -39,6 +40,57 @@ header button{
  border-radius:7px;
  font-weight:bold;
  cursor:pointer;
+}
+#notifBtn{
+ background:#1d4270;
+ border:1px solid var(--orange);
+ position:relative;
+}
+#notifBadge{
+ background:var(--orange);
+ color:#fff;
+ border-radius:999px;
+ padding:1px 6px;
+ font-size:11px;
+ margin-left:4px;
+}
+#notifPanel{
+ position:absolute;
+ right:0;
+ top:46px;
+ width:310px;
+ max-height:360px;
+ overflow:auto;
+ background:#fff;
+ color:var(--dark);
+ border-radius:12px;
+ box-shadow:0 10px 28px #0004;
+ padding:10px;
+ z-index:50;
+}
+.notif-item{
+ padding:9px 10px;
+ border-radius:8px;
+ margin-bottom:6px;
+ cursor:pointer;
+ background:#fff4ea;
+ border-left:3px solid var(--orange);
+ font-size:13px;
+}
+.notif-item.read{background:#f1f5f9;border-left-color:#cbd5e1;opacity:.75}
+#notifToast{
+ position:fixed;
+ right:16px;
+ bottom:16px;
+ max-width:340px;
+ background:var(--dark);
+ color:#fff;
+ border-left:4px solid var(--orange);
+ border-radius:10px;
+ padding:12px 14px;
+ box-shadow:0 8px 24px #0005;
+ z-index:60;
+ font-size:13px;
 }
 main{max-width:680px;margin:22px auto;padding:0 12px}
 .card{
@@ -152,8 +204,14 @@ textarea:focus,input:focus{border-color:var(--sky)}
 
 <header>
  <div class="logo">NEXORA <span>CONNECT</span></div>
- <button id="logout">Déconnexion</button>
+ <div class="header-actions">
+  <button id="notifBtn" type="button">🔔 <span id="notifBadge" class="hidden">0</span></button>
+  <div id="notifPanel" class="hidden"></div>
+  <button id="logout" type="button">Déconnexion</button>
+ </div>
 </header>
+
+<div id="notifToast" class="hidden"></div>
 
 <main>
 
@@ -181,7 +239,12 @@ textarea:focus,input:focus{border-color:var(--sky)}
 
 <script type="module">
 
-import {auth,db} from "./firebase.js";
+import {auth,db} from "./firebase-config.js";
+import {
+ createNotification,
+ listenNotifications,
+ markNotificationRead
+} from "./notifications.js";
 
 import {
  onAuthStateChanged,
@@ -208,14 +271,66 @@ const textInput=document.getElementById("postText");
 const imageInput=document.getElementById("imageUrl");
 const publishButton=document.getElementById("publish");
 const message=document.getElementById("message");
+const notifBtn=document.getElementById("notifBtn");
+const notifBadge=document.getElementById("notifBadge");
+const notifPanel=document.getElementById("notifPanel");
+const notifToast=document.getElementById("notifToast");
 
 let currentUser=null;
 let unsubscribeFeed=null;
+let unsubscribeNotifs=null;
+const knownAuthors=new Set();
 
 const postListeners=new Map();
 
 function notify(text){
  message.textContent=text;
+}
+
+function notifLabel(type){
+ if(type==="comment")return "Nouveau commentaire";
+ if(type==="message")return "Nouveau message";
+ return "Nouvelle publication";
+}
+
+notifBtn.onclick=()=>{
+ notifPanel.classList.toggle("hidden");
+};
+
+function startNotifications(uid){
+ if(unsubscribeNotifs)unsubscribeNotifs();
+
+ unsubscribeNotifs=listenNotifications(uid,{
+  onBadge(count){
+   notifBadge.textContent=count;
+   notifBadge.classList.toggle("hidden",count===0);
+  },
+  onToast(n){
+   notifToast.innerHTML=`<strong>${notifLabel(n.type)}</strong> · ${n.fromName || "Membre"}<br>${n.preview || ""}`;
+   notifToast.classList.remove("hidden");
+   clearTimeout(notifToast._timer);
+   notifToast._timer=setTimeout(()=>notifToast.classList.add("hidden"),4500);
+  },
+  onList(items){
+   if(!items.length){
+    notifPanel.innerHTML='<div class="empty" style="padding:14px">Aucune notification.</div>';
+    return;
+   }
+   notifPanel.innerHTML=items.map(n=>`
+    <div class="notif-item ${n.read ? "read" : ""}" data-id="${n.id}">
+     <strong>${notifLabel(n.type)}</strong> · ${n.fromName || "Membre"}
+     <div style="margin-top:3px">${n.preview || ""}</div>
+    </div>
+   `).join("");
+
+   notifPanel.querySelectorAll(".notif-item").forEach(el=>{
+    el.onclick=async()=>{
+     await markNotificationRead(uid,el.dataset.id);
+     notifPanel.classList.add("hidden");
+    };
+   });
+  }
+ });
 }
 
 
@@ -229,6 +344,7 @@ onAuthStateChanged(auth,user=>{
  }
 
  currentUser=user;
+ startNotifications(user.uid);
  startFeed();
 
 });
@@ -278,7 +394,7 @@ publishButton.onclick=async()=>{
 
  try{
 
-  await addDoc(collection(db,"publications"),{
+  const docRef=await addDoc(collection(db,"publications"),{
 
    uid:currentUser.uid,
 
@@ -291,6 +407,18 @@ publishButton.onclick=async()=>{
    createdAt:serverTimestamp()
 
   });
+
+  const recipients=[...knownAuthors].filter(uid=>uid && uid!==currentUser.uid);
+  await Promise.all(
+   recipients.map(toUid=>createNotification({
+    toUid,
+    type:"post",
+    fromUid:currentUser.uid,
+    fromName:currentUser.displayName || currentUser.email || "Membre",
+    targetId:docRef.id,
+    preview:content || "A publié une photo."
+   }))
+  );
 
   textInput.value="";
   imageInput.value="";
@@ -336,6 +464,7 @@ function startFeed(){
  unsubscribeFeed=onSnapshot(q,snapshot=>{
 
   cleanListeners();
+  knownAuthors.clear();
   feed.innerHTML="";
 
   if(snapshot.empty){
@@ -347,6 +476,8 @@ function startFeed(){
   }
 
   snapshot.forEach(item=>{
+   const data=item.data();
+   if(data?.uid)knownAuthors.add(data.uid);
    renderPost(item);
   });
 
@@ -591,6 +722,15 @@ function renderPost(item){
     }
    );
 
+   await createNotification({
+    toUid:post.uid,
+    type:"comment",
+    fromUid:currentUser.uid,
+    fromName:currentUser.displayName || currentUser.email || "Membre",
+    targetId:id,
+    preview:content
+   });
+
    input.value="";
 
   }catch(error){
@@ -673,6 +813,7 @@ function renderPost(item){
 window.addEventListener("pagehide",()=>{
 
  if(unsubscribeFeed)unsubscribeFeed();
+ if(unsubscribeNotifs)unsubscribeNotifs();
 
  cleanListeners();
 

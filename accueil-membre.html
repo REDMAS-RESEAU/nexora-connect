@@ -325,7 +325,7 @@ function startNotifications(uid){
 
    notifPanel.querySelectorAll(".notif-item").forEach(el=>{
     el.onclick=async()=>{
-     await markNotificationRead(uid,el.dataset.id);
+     await markNotificationRead(el.dataset.id);
      notifPanel.classList.add("hidden");
     };
    });

@@ -12,8 +12,13 @@ import {
 
 export async function loadUserProfile(targetUid) {
   if (!targetUid) return null;
-  const snap = await getDoc(doc(db, "users", targetUid));
-  return snap.exists() ? { id: snap.id, ...snap.data() } : null;
+  try {
+    const snap = await getDoc(doc(db, "users", targetUid));
+    return snap.exists() ? { id: snap.id, ...snap.data() } : null;
+  } catch (err) {
+    console.warn("loadUserProfile ignoré :", err);
+    return null;
+  }
 }
 
 export async function saveUserProfile(uid, data) {
@@ -34,20 +39,29 @@ export async function saveUserProfile(uid, data) {
   return payload;
 }
 
+async function safeQuery(q) {
+  try {
+    return await getDocs(q);
+  } catch (err) {
+    console.warn("Requête ignorée :", err);
+    return { docs: [] };
+  }
+}
+
 export async function loadFollowLists(uid) {
   const followsRef = collection(db, "follows");
 
   const [followingSnap, followersSnap] = await Promise.all([
-    getDocs(query(followsRef, where("followerId", "==", uid))),
-    getDocs(query(followsRef, where("followingId", "==", uid)))
+    safeQuery(query(followsRef, where("followerId", "==", uid))),
+    safeQuery(query(followsRef, where("followingId", "==", uid)))
   ]);
 
   const followingIds = followingSnap.docs
-    .map((d) => d.data().followingId)
+    .map((d) => d.data()?.followingId)
     .filter(Boolean);
 
   const followerIds = followersSnap.docs
-    .map((d) => d.data().followerId)
+    .map((d) => d.data()?.followerId)
     .filter(Boolean);
 
   const uniqueIds = [...new Set([...followingIds, ...followerIds])];
@@ -66,22 +80,33 @@ export async function loadFollowLists(uid) {
   );
 
   return {
-    following: followingIds.map((id) => profiles.get(id)),
-    followers: followerIds.map((id) => profiles.get(id))
+    following: followingIds.map((id) => profiles.get(id)).filter(Boolean),
+    followers: followerIds.map((id) => profiles.get(id)).filter(Boolean)
   };
 }
 
 export async function loadUserPosts(uid) {
-  const colName = "publications";
-  const snap = await getDocs(query(collection(db, colName), where("uid", "==", uid)));
+  try {
+    const postsRef = collection(db, "posts");
+    const [byUid, byAuthorId] = await Promise.all([
+      safeQuery(query(postsRef, where("uid", "==", uid))),
+      safeQuery(query(postsRef, where("auteurId", "==", uid)))
+    ]);
 
-  return snap.docs
-    .map((d) => ({ id: d.id, ...d.data() }))
-    .sort((a, b) => {
-      const ta = a.createdAt?.toMillis ? a.createdAt.toMillis() : 0;
-      const tb = b.createdAt?.toMillis ? b.createdAt.toMillis() : 0;
+    const map = new Map();
+    [...byUid.docs, ...byAuthorId.docs].forEach((d) => {
+      map.set(d.id, { id: d.id, ...d.data() });
+    });
+
+    return [...map.values()].sort((a, b) => {
+      const ta = (a.createdAt || a.creeLe)?.toMillis ? (a.createdAt || a.creeLe).toMillis() : 0;
+      const tb = (b.createdAt || b.creeLe)?.toMillis ? (b.createdAt || b.creeLe).toMillis() : 0;
       return tb - ta;
     });
+  } catch (err) {
+    console.warn("loadUserPosts ignoré :", err);
+    return [];
+  }
 }
 
 export function getCurrentUid() {

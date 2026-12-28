@@ -10,6 +10,55 @@ import {
   serverTimestamp
 } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
 
+let soundUnlocked = false;
+let audioCtx = null;
+
+function unlockSound() {
+  if (soundUnlocked) return;
+  const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+  if (!AudioContextClass) return;
+  audioCtx = audioCtx || new AudioContextClass();
+  if (audioCtx.state === "suspended") {
+    audioCtx.resume().catch(() => {});
+  }
+  soundUnlocked = true;
+}
+
+if (typeof window !== "undefined") {
+  window.addEventListener("pointerdown", unlockSound, { once: true });
+  window.addEventListener("keydown", unlockSound, { once: true });
+}
+
+export function playNotificationAlert({ vibrate = true } = {}) {
+  unlockSound();
+
+  if (audioCtx) {
+    try {
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(880, now);
+      osc.frequency.exponentialRampToValueAtTime(1174, now + 0.12);
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.exponentialRampToValueAtTime(0.12, now + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.3);
+    } catch (e) {
+      console.warn("Son bloqué :", e);
+    }
+  }
+
+  if (vibrate && typeof navigator !== "undefined" && navigator.vibrate) {
+    try {
+      navigator.vibrate([120, 60, 120]);
+    } catch (_) {}
+  }
+}
+
 function toMillis(ts) {
   if (!ts) return Date.now();
   if (typeof ts.toMillis === "function") return ts.toMillis();
@@ -24,6 +73,7 @@ function normalizeNotif(docSnap) {
     id: docSnap.id,
     ...d,
     read: isRead,
+    fromUid: d.emetteurId || d.fromUid || "",
     fromName: d.emetteurPseudo || d.fromName || "Membre",
     preview: d.message || d.preview || "",
     createdAt: d.creeLe || d.createdAt || null
@@ -45,7 +95,7 @@ export async function createNotification({ toUid, type, fromUid, fromName, targe
   });
 }
 
-export function listenNotifications(uid, { onBadge, onToast, onList }) {
+export function listenNotifications(uid, { onBadge, onToast, onList, sound = true, vibrate = true } = {}) {
   const q = query(
     collection(db, "notifications"),
     where("destinataireId", "==", uid)
@@ -75,7 +125,12 @@ export function listenNotifications(uid, { onBadge, onToast, onList }) {
         if (ch.type === "added" && !seenIds.has(ch.doc.id)) {
           seenIds.add(ch.doc.id);
           const notif = normalizeNotif(ch.doc);
-          if (!notif.read) onToast?.(notif);
+          if (!notif.read && notif.fromUid !== uid) {
+            if (sound || vibrate) {
+              playNotificationAlert({ vibrate });
+            }
+            onToast?.(notif);
+          }
         }
       });
     },

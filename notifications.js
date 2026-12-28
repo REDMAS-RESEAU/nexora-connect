@@ -83,19 +83,23 @@ function normalizeNotif(docSnap) {
 export async function createNotification({ toUid, type, fromUid, fromName, targetId, preview }) {
   if (!toUid || toUid === fromUid) return;
 
-  await addDoc(collection(db, "notifications"), {
-    destinataireId: toUid,
-    type: type || "post",
-    emetteurId: fromUid,
-    emetteurPseudo: fromName || "Membre",
-    targetId: targetId || "",
-    message: (preview || "").slice(0, 120),
-    lu: false,
-    creeLe: serverTimestamp()
-  });
+  try {
+    await addDoc(collection(db, "notifications"), {
+      destinataireId: toUid,
+      type: type || "post",
+      emetteurId: fromUid,
+      emetteurPseudo: fromName || "Membre",
+      targetId: targetId || "",
+      message: (preview || "").slice(0, 120),
+      lu: false,
+      creeLe: serverTimestamp()
+    });
+  } catch (err) {
+    console.warn("Notification non envoyée (règles Firestore ?) :", err);
+  }
 }
 
-export function listenNotifications(uid, { onBadge, onToast, onList, sound = true, vibrate = true } = {}) {
+export function listenNotifications(uid, { onBadge, onToast, onList, onError, sound = true, vibrate = true } = {}) {
   const q = query(
     collection(db, "notifications"),
     where("destinataireId", "==", uid)
@@ -136,11 +140,16 @@ export function listenNotifications(uid, { onBadge, onToast, onList, sound = tru
     },
     (err) => {
       console.error("Erreur écoute notifications :", err);
+      onError?.(err);
     }
   );
 }
 
 export async function markNotificationRead(notifId) {
   if (!notifId) return;
-  await updateDoc(doc(db, "notifications", notifId), { lu: true });
+  try {
+    await updateDoc(doc(db, "notifications", notifId), { lu: true });
+  } catch (err) {
+    console.warn("Impossible de marquer la notification comme lue :", err);
+  }
 }
